@@ -1,0 +1,315 @@
+rules_version = '2';
+
+// Assumed Data Model (ULTRON — strictly single-owner private personal AI assistant for your-google-account@example.com):
+// - /memories/{memoryId}: ownerId (string, immutable), layer ('profile'|'long_term'|'knowledge'), category (<=60), memoryKey (<=60), title (<=120), content (<=4000), tags (list <=15 strings 1..32 chars), confidence ('confirmed'|'inferred'|'needs_verification'), pinned (bool), createdAt (timestamp == request.time on create, immutable), updatedAt (timestamp == request.time)
+// - /projects/{projectId}: ownerId (string, immutable), slug (<=80), name (<=100), category (<=60), status (<=60), progress (int 0..100), description (<=1000), techStack (list <=20 strings 1..60 chars), inspectionNote (<=600), createdAt (timestamp == request.time on create, immutable), updatedAt (timestamp == request.time)
+// - /tasks/{taskId}: ownerId (string, immutable), title (<=200), notes (<=1000), category (<=50), priority ('low'|'normal'|'high'), dueDate (<=20), completed (bool), createdAt (timestamp == request.time on create, immutable), updatedAt (timestamp == request.time)
+// - /conversations/{conversationId}: ownerId (string, immutable), title (<=120), pinned (bool), language ('en'|'hi'|'mr'|'de'|'kn'), createdAt (timestamp == request.time on create, immutable), updatedAt (timestamp == request.time)
+// - /messages/{messageId}: ownerId (string, immutable), conversationId (^[A-Za-z0-9_-]{1,100}$, immutable, parent must exist and be owned by caller), role ('user'|'assistant'), content (<=12000), provider (<=40), model (<=80), isOffline (bool), memCount (int 0..50), docCount (int 0..50), latencyMs (int 0..600000), createdAt (timestamp == request.time on create, immutable)
+// - /documents/{docId}: ownerId (string, immutable), name (<=120), sizeBytes (int 0..409600), content (<=200000), createdAt (timestamp == request.time on create, immutable)
+// - /preferences/{userId}: ownerId (== userId, immutable), lowPerf (bool), staticMode (bool), intensity (number 0.3..1.4), teachingMode (bool), autoSpeak (bool), language ('en'|'hi'|'mr'|'de'|'kn'), voiceProfile ('professional'|'command'), voiceRate (number 0.6..1.6), voiceVolume (number 0..1), voiceMuted (bool), voiceName (<=120), geminiModel ('gemini-2.5-flash'|'gemini-2.0-flash'|'gemini-2.5-pro'), emergencyStop (bool), updatedAt (timestamp == request.time)
+// - /activityLogs/{logId}: ownerId (string, immutable), eventType (<=64), severity ('info'|'warn'|'error'|'security'), message (<=500), createdAt (timestamp == request.time on create, immutable)
+//
+// Access Matrix:
+// Strictly restricted to the single verified owner Google account:
+// request.auth.token.firebase.sign_in_provider == 'google.com' && request.auth.token.email_verified == true && request.auth.token.email == 'your-google-account@example.com'
+// - memories, projects, tasks, conversations: get/list/create/update/delete by verified owner only (ownerId == uid, immutable ownerId & createdAt).
+// - messages: get/list/create/delete by verified owner only; create requires existing parent conversation owned by uid; update denied.
+// - documents: get/list/create/delete by verified owner only; update denied.
+// - preferences/{userId}: get/create/update/delete by verified owner where userId == uid; list denied.
+// - activityLogs: append-only (get/list/create by verified owner only; update & delete denied).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthorizedOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email == 'your-google-account@example.com';
+    }
+
+    function isOwner(userId) {
+      return isAuthorizedOwner() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthorizedOwner()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isCreatingOwnDoc() {
+      return isAuthorizedOwner() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasRequired(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowed(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function immutableUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'hi', 'mr', 'de', 'kn'];
+    }
+
+    function isValidStringList15(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() <= 15
+        && (arr.size() <= 0 || isBoundedString(arr[0], minLen, maxLen))
+        && (arr.size() <= 1 || isBoundedString(arr[1], minLen, maxLen))
+        && (arr.size() <= 2 || isBoundedString(arr[2], minLen, maxLen))
+        && (arr.size() <= 3 || isBoundedString(arr[3], minLen, maxLen))
+        && (arr.size() <= 4 || isBoundedString(arr[4], minLen, maxLen))
+        && (arr.size() <= 5 || isBoundedString(arr[5], minLen, maxLen))
+        && (arr.size() <= 6 || isBoundedString(arr[6], minLen, maxLen))
+        && (arr.size() <= 7 || isBoundedString(arr[7], minLen, maxLen))
+        && (arr.size() <= 8 || isBoundedString(arr[8], minLen, maxLen))
+        && (arr.size() <= 9 || isBoundedString(arr[9], minLen, maxLen))
+        && (arr.size() <= 10 || isBoundedString(arr[10], minLen, maxLen))
+        && (arr.size() <= 11 || isBoundedString(arr[11], minLen, maxLen))
+        && (arr.size() <= 12 || isBoundedString(arr[12], minLen, maxLen))
+        && (arr.size() <= 13 || isBoundedString(arr[13], minLen, maxLen))
+        && (arr.size() <= 14 || isBoundedString(arr[14], minLen, maxLen));
+    }
+
+    function isValidStringList20(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() <= 20
+        && (arr.size() <= 0 || isBoundedString(arr[0], minLen, maxLen))
+        && (arr.size() <= 1 || isBoundedString(arr[1], minLen, maxLen))
+        && (arr.size() <= 2 || isBoundedString(arr[2], minLen, maxLen))
+        && (arr.size() <= 3 || isBoundedString(arr[3], minLen, maxLen))
+        && (arr.size() <= 4 || isBoundedString(arr[4], minLen, maxLen))
+        && (arr.size() <= 5 || isBoundedString(arr[5], minLen, maxLen))
+        && (arr.size() <= 6 || isBoundedString(arr[6], minLen, maxLen))
+        && (arr.size() <= 7 || isBoundedString(arr[7], minLen, maxLen))
+        && (arr.size() <= 8 || isBoundedString(arr[8], minLen, maxLen))
+        && (arr.size() <= 9 || isBoundedString(arr[9], minLen, maxLen))
+        && (arr.size() <= 10 || isBoundedString(arr[10], minLen, maxLen))
+        && (arr.size() <= 11 || isBoundedString(arr[11], minLen, maxLen))
+        && (arr.size() <= 12 || isBoundedString(arr[12], minLen, maxLen))
+        && (arr.size() <= 13 || isBoundedString(arr[13], minLen, maxLen))
+        && (arr.size() <= 14 || isBoundedString(arr[14], minLen, maxLen))
+        && (arr.size() <= 15 || isBoundedString(arr[15], minLen, maxLen))
+        && (arr.size() <= 16 || isBoundedString(arr[16], minLen, maxLen))
+        && (arr.size() <= 17 || isBoundedString(arr[17], minLen, maxLen))
+        && (arr.size() <= 18 || isBoundedString(arr[18], minLen, maxLen))
+        && (arr.size() <= 19 || isBoundedString(arr[19], minLen, maxLen));
+    }
+
+    function isValidMemory(d) {
+      return hasRequired(['ownerId', 'layer', 'category', 'memoryKey', 'title', 'content', 'tags', 'confidence', 'pinned', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowed(['ownerId', 'layer', 'category', 'memoryKey', 'title', 'content', 'tags', 'confidence', 'pinned', 'createdAt', 'updatedAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && d.layer is string && d.layer in ['profile', 'long_term', 'knowledge']
+        && isBoundedString(d.category, 1, 60)
+        && isBoundedString(d.memoryKey, 0, 60)
+        && isBoundedString(d.title, 1, 120)
+        && isBoundedString(d.content, 1, 4000)
+        && isValidStringList15(d.tags, 1, 32)
+        && d.confidence is string && d.confidence in ['confirmed', 'inferred', 'needs_verification']
+        && d.pinned is bool
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidProject(d) {
+      return hasRequired(['ownerId', 'slug', 'name', 'category', 'status', 'progress', 'description', 'techStack', 'inspectionNote', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowed(['ownerId', 'slug', 'name', 'category', 'status', 'progress', 'description', 'techStack', 'inspectionNote', 'createdAt', 'updatedAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && isBoundedString(d.slug, 1, 80)
+        && isBoundedString(d.name, 1, 100)
+        && isBoundedString(d.category, 1, 60)
+        && isBoundedString(d.status, 1, 60)
+        && d.progress is int && d.progress >= 0 && d.progress <= 100
+        && isBoundedString(d.description, 1, 1000)
+        && isValidStringList20(d.techStack, 1, 60)
+        && isBoundedString(d.inspectionNote, 0, 600)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidTask(d) {
+      return hasRequired(['ownerId', 'title', 'notes', 'category', 'priority', 'dueDate', 'completed', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowed(['ownerId', 'title', 'notes', 'category', 'priority', 'dueDate', 'completed', 'createdAt', 'updatedAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && isBoundedString(d.title, 1, 200)
+        && isBoundedString(d.notes, 0, 1000)
+        && isBoundedString(d.category, 1, 50)
+        && d.priority is string && d.priority in ['low', 'normal', 'high']
+        && isBoundedString(d.dueDate, 0, 20)
+        && d.completed is bool
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidConversation(d) {
+      return hasRequired(['ownerId', 'title', 'pinned', 'language', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowed(['ownerId', 'title', 'pinned', 'language', 'createdAt', 'updatedAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && isBoundedString(d.title, 1, 120)
+        && d.pinned is bool
+        && isValidLanguage(d.language)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidMessage(d) {
+      return hasRequired(['ownerId', 'conversationId', 'role', 'content', 'provider', 'model', 'isOffline', 'memCount', 'docCount', 'latencyMs', 'createdAt'])
+        && hasOnlyAllowed(['ownerId', 'conversationId', 'role', 'content', 'provider', 'model', 'isOffline', 'memCount', 'docCount', 'latencyMs', 'createdAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && d.conversationId is string && d.conversationId.matches('^[A-Za-z0-9_-]{1,100}$')
+        && d.role is string && d.role in ['user', 'assistant']
+        && isBoundedString(d.content, 1, 12000)
+        && isBoundedString(d.provider, 1, 40)
+        && isBoundedString(d.model, 1, 80)
+        && d.isOffline is bool
+        && d.memCount is int && d.memCount >= 0 && d.memCount <= 50
+        && d.docCount is int && d.docCount >= 0 && d.docCount <= 50
+        && d.latencyMs is int && d.latencyMs >= 0 && d.latencyMs <= 600000
+        && d.createdAt is timestamp;
+    }
+
+    function isValidDocument(d) {
+      return hasRequired(['ownerId', 'name', 'sizeBytes', 'content', 'createdAt'])
+        && hasOnlyAllowed(['ownerId', 'name', 'sizeBytes', 'content', 'createdAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && isBoundedString(d.name, 1, 120)
+        && d.sizeBytes is int && d.sizeBytes >= 0 && d.sizeBytes <= 409600
+        && isBoundedString(d.content, 0, 200000)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidPreference(d) {
+      return hasRequired(['ownerId', 'lowPerf', 'staticMode', 'intensity', 'teachingMode', 'autoSpeak', 'language', 'voiceProfile', 'voiceRate', 'voiceVolume', 'voiceMuted', 'voiceName', 'geminiModel', 'emergencyStop', 'updatedAt'])
+        && hasOnlyAllowed(['ownerId', 'lowPerf', 'staticMode', 'intensity', 'teachingMode', 'autoSpeak', 'language', 'voiceProfile', 'voiceRate', 'voiceVolume', 'voiceMuted', 'voiceName', 'geminiModel', 'emergencyStop', 'updatedAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && d.lowPerf is bool
+        && d.staticMode is bool
+        && d.intensity is number && d.intensity >= 0.3 && d.intensity <= 1.4
+        && d.teachingMode is bool
+        && d.autoSpeak is bool
+        && isValidLanguage(d.language)
+        && d.voiceProfile is string && d.voiceProfile in ['professional', 'command']
+        && d.voiceRate is number && d.voiceRate >= 0.6 && d.voiceRate <= 1.6
+        && d.voiceVolume is number && d.voiceVolume >= 0 && d.voiceVolume <= 1
+        && d.voiceMuted is bool
+        && isBoundedString(d.voiceName, 0, 120)
+        && d.geminiModel is string && d.geminiModel in ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro']
+        && d.emergencyStop is bool
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(d) {
+      return hasRequired(['ownerId', 'eventType', 'severity', 'message', 'createdAt'])
+        && hasOnlyAllowed(['ownerId', 'eventType', 'severity', 'message', 'createdAt'])
+        && isBoundedString(d.ownerId, 1, 128)
+        && isBoundedString(d.eventType, 1, 64)
+        && d.severity is string && d.severity in ['info', 'warn', 'error', 'security']
+        && isBoundedString(d.message, 1, 500)
+        && d.createdAt is timestamp;
+    }
+
+    match /memories/{memoryId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidMemory(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isDocOwner()
+        && isValidMemory(request.resource.data)
+        && immutableUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /projects/{projectId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidProject(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isDocOwner()
+        && isValidProject(request.resource.data)
+        && immutableUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /tasks/{taskId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidTask(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isDocOwner()
+        && isValidTask(request.resource.data)
+        && immutableUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /conversations/{conversationId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidConversation(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isDocOwner()
+        && isValidConversation(request.resource.data)
+        && immutableUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /messages/{messageId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidMessage(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))
+        && get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /documents/{docId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidDocument(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /preferences/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidPreference(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidPreference(request.resource.data)
+        && immutableUnchanged(['ownerId'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /activityLogs/{logId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidActivityLog(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

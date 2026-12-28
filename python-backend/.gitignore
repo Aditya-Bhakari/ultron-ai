@@ -1,0 +1,29 @@
+# Secrets and local environment
+.env
+.env.local
+.env.*.local
+config/.session_secret
+
+# Database files
+database/*.db
+database/*.db-wal
+database/*.db-shm
+database/*.sqlite*
+
+# Uploaded private documents
+documents/*
+!documents/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

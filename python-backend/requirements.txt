@@ -1,0 +1,5 @@
+# Ultra-lightweight dependencies for low-resource hardware (2 GB RAM target)
+fastapi>=0.110.0
+uvicorn>=0.29.0
+pydantic>=2.6.0
+python-multipart>=0.0.9

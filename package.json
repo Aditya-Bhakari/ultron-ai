@@ -1,0 +1,12 @@
+{
+  "name": "ultron-assistant",
+  "version": "1.1.0",
+  "description": "PROJECT ULTRON — Lightweight Personal AI Assistant with cloud database & Google Sign-In.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

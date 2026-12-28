@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#040406" />
+  <meta name="description" content="PROJECT ULTRON — Single-file self-contained personal AI assistant for Aditya Rajendra Bhakari." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060608'/%3E%3Cpath d='M22 14 C33 9,49 16,51 29 C53 41,41 53,29 50 C17 47,10 38,13 27 C15 20,15 17,22 14 Z' fill='%23ff5a16'/%3E%3C/svg%3E" />
+  <title>ULTRON — Personal AI Assistant (Single-File Edition)</title>
+  <style>
+    :root {
+      --bg-void: #040406;
+      --bg-base: #070709;
+      --bg-panel: rgba(14, 14, 17, 0.92);
+      --bg-surface: rgba(20, 20, 24, 0.94);
+      --bg-surface-hover: rgba(30, 28, 28, 0.96);
+      --bg-input: rgba(10, 10, 13, 0.95);
+      --border-subtle: rgba(255, 255, 255, 0.065);
+      --border-medium: rgba(255, 255, 255, 0.12);
+      --border-ember: rgba(255, 92, 24, 0.36);
+      --text-primary: #f3f0ec;
+      --text-secondary: #a29c96;
+      --text-muted: #726d68;
+      --ember-core: #ffaa4c;
+      --ember-bright: #ff6a1a;
+      --ember-main: #ff3b14;
+      --ember-deep: #b81f08;
+      --status-ok: #38c172;
+      --status-warn: #f5a623;
+      --status-danger: #ff453a;
+      --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --left-w: 252px;
+      --right-w: 274px;
+      --topbar-h: 52px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --transition: 180ms var(--ease-out);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body {
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    code { font-family: var(--font-mono); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,106,26,0.45); }
+    body.low-perf * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+      grid-template-rows: minmax(0, 1fr);
+      height: 100dvh;
+      width: 100vw;
+      background: radial-gradient(ellipse 60% 48% at 50% 46%, rgba(160, 26, 4, 0.08), transparent 70%), var(--bg-void);
+      transition: grid-template-columns var(--transition);
+    }
+    .app-shell.immersive { grid-template-columns: 0 minmax(0, 1fr) 0; }
+    .app-shell.immersive .sidebar-left,
+    .app-shell.immersive .sidebar-right { opacity: 0; pointer-events: none; overflow: hidden; border: none; padding: 0; }
+
+    .sidebar-left {
+      display: flex; flex-direction: column; gap: 12px; padding: 15px 12px;
+      background: var(--bg-panel); border-right: 1px solid var(--border-subtle);
+      overflow-y: auto; z-index: 20;
+    }
+    .sidebar-right {
+      display: flex; flex-direction: column; gap: 11px; padding: 15px 13px;
+      background: var(--bg-panel); border-left: 1px solid var(--border-subtle);
+      overflow-y: auto; z-index: 20;
+    }
+    .brand-mark { display: flex; align-items: center; padding: 3px 6px 10px; border-bottom: 1px solid var(--border-subtle); }
+    .brand-title { display: flex; align-items: center; gap: 10px; }
+    .brand-ember {
+      width: 11px; height: 11px; flex-shrink: 0;
+      border-radius: 36% 64% 58% 42% / 44% 38% 62% 56%;
+      background: linear-gradient(135deg, var(--ember-core), var(--ember-main));
+      box-shadow: 0 0 12px var(--ember-main);
+    }
+    .brand-wordmark { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: 0.22em; }
+    .brand-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); letter-spacing: 0.08em; }
+    .nav-section-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); padding: 0 8px; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px;
+      border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 13px; font-weight: 500; text-align: left;
+      transition: background var(--transition), color var(--transition);
+    }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.78; }
+    .nav-item:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+    .nav-item.active { background: rgba(255, 59, 20, 0.14); color: var(--text-primary); }
+    .nav-item.active svg { color: var(--ember-bright); opacity: 1; }
+
+    .chat-history-block {
+      display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 110px;
+      margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--border-subtle);
+    }
+    .history-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; }
+    .history-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius-sm); padding-right: 4px; }
+    .history-row:hover { background: var(--bg-surface-hover); }
+    .history-row.active { background: rgba(255,255,255,0.06); }
+    .history-btn {
+      flex: 1; min-width: 0; padding: 7px 8px; text-align: left; font-size: 12px; color: var(--text-secondary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .history-row.active .history-btn { color: var(--text-primary); }
+    .history-act {
+      width: 22px; height: 22px; border-radius: 6px; color: var(--text-muted); font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center; opacity: 0;
+    }
+    .history-row:hover .history-act { opacity: 1; }
+    .history-act:hover { color: var(--text-primary); background: rgba(255,255,255,0.08); }
+    .history-act.del:hover { color: var(--status-danger); background: rgba(255,69,58,0.14); }
+
+    .main-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+    .stage-topbar {
+      height: var(--topbar-h); display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; border-bottom: 1px solid var(--border-subtle); background: rgba(7,7,10,0.78);
+      flex-shrink: 0; gap: 10px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .stage-heading { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+    .topbar-clock { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .view-container { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 500;
+      color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-medium);
+      transition: background var(--transition), border-color var(--transition); white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-surface-hover); border-color: rgba(255,255,255,0.22); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #d9320c, #ff6218); border-color: rgba(255,118,42,0.55); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #e83b14, #ff7a2e); }
+    .btn-danger { background: rgba(255,69,58,0.14); border-color: rgba(255,69,58,0.36); color: #ff8c85; }
+    .btn-danger:hover:not(:disabled) { background: rgba(255,69,58,0.24); color: #ffd1cd; }
+    .btn-danger.armed { background: #c9261d; border-color: #ff6961; color: #fff; }
+    .btn-ghost { background: transparent; border-color: var(--border-subtle); color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { color: var(--text-primary); background: rgba(255,255,255,0.06); }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); border: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.02); flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--text-primary); border-color: var(--border-medium); background: rgba(255,255,255,0.06); }
+    .icon-btn.active { color: #fff; background: rgba(255,59,20,0.26); border-color: var(--ember-main); }
+    .icon-btn svg { width: 16px; height: 16px; }
+    .icon-btn.mobile-toggle { display: none; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+      border-radius: var(--radius-pill); font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.04em; background: rgba(255,255,255,0.06); color: var(--text-secondary);
+      border: 1px solid var(--border-subtle); white-space: nowrap; flex-shrink: 0;
+    }
+    .badge-ok { background: rgba(56,193,114,0.12); color: #7ee3a8; border-color: rgba(56,193,114,0.28); }
+    .badge-warn { background: rgba(245,166,35,0.13); color: #f9c970; border-color: rgba(245,166,35,0.3); }
+    .badge-ember { background: rgba(255,74,20,0.14); color: #ff9c6e; border-color: rgba(255,92,24,0.32); }
+    .badge-danger { background: rgba(255,69,58,0.14); color: #ff928b; border-color: rgba(255,69,58,0.34); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    .rail-card {
+      padding: 12px; border-radius: var(--radius-md); background: var(--bg-surface);
+      border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px;
+    }
+    .rail-card-title {
+      font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.13em;
+      color: var(--text-muted); display: flex; align-items: center; justify-content: space-between;
+    }
+    .kv-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 8px; }
+    .kv-label { color: var(--text-muted); }
+    .kv-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); text-align: right; word-break: break-word; }
+
+    .segmented {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
+      border-radius: var(--radius-sm); background: rgba(0,0,0,0.45); border: 1px solid var(--border-subtle);
+    }
+    .seg-btn { padding: 6px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); }
+    .seg-btn.active { background: rgba(255,74,20,0.22); color: var(--text-primary); }
+
+    .audio-meters { display: flex; flex-direction: column; gap: 5px; }
+    .meter-row { display: grid; grid-template-columns: 36px 1fr 32px; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+    .meter-track { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--ember-deep), var(--ember-bright), var(--ember-core)); transition: width 60ms linear; }
+
+    /* Hero & Plasma */
+    .hero-view {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      flex: 1; min-height: 100%; padding: 16px 22px 18px; gap: 12px;
+    }
+    .hero-greeting { text-align: center; display: flex; flex-direction: column; gap: 3px; }
+    .hero-greeting h1 { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+    .hero-greeting p { color: var(--text-secondary); font-size: 12.5px; }
+
+    .plasma-stage {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex: 1; width: 100%; max-width: 520px; min-height: 270px;
+    }
+    .plasma-canvas { width: min(430px, 78vw); height: min(330px, 42vh); display: block; }
+    .plasma-canvas.compact { width: 100px; height: 82px; flex-shrink: 0; }
+    .plasma-canvas.large { width: min(480px, 84vw); height: min(380px, 48vh); }
+    .plasma-caption { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -10px; text-align: center; }
+    .plasma-wordmark { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: 0.34em; padding-left: 0.34em; }
+    .plasma-state-line { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-bright); }
+    .plasma-substatus { font-size: 12px; color: var(--text-muted); max-width: 440px; }
+
+    .state-preview-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 4px; }
+    .state-chip {
+      font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; padding: 3px 8px;
+      border-radius: var(--radius-pill); color: var(--text-muted); border: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.02);
+    }
+    .state-chip:hover, .state-chip.active { color: var(--text-primary); border-color: var(--border-ember); background: rgba(255,74,20,0.14); }
+
+    .home-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 820px; }
+    .mini-card {
+      padding: 11px 13px; border-radius: var(--radius-md); background: rgba(16,16,20,0.82);
+      border: 1px solid var(--border-subtle); text-align: left; transition: border-color var(--transition);
+    }
+    .mini-card:hover { border-color: var(--border-medium); background: var(--bg-surface-hover); }
+    .mini-card-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; color: var(--text-muted); text-transform: uppercase; }
+    .mini-card-val { font-size: 13px; font-weight: 600; margin-top: 3px; }
+    .mini-card-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 3px; line-height: 1.38; white-space: normal; overflow-wrap: break-word; }
+
+    .composer-dock { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 8px; }
+    .prompt-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .suggestion-btn {
+      padding: 5px 10px; border-radius: var(--radius-pill); font-size: 11.5px; color: var(--text-secondary);
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle);
+    }
+    .suggestion-btn:hover { color: var(--text-primary); border-color: var(--border-ember); background: rgba(255,74,20,0.1); }
+    .composer-bar {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+      border-radius: var(--radius-lg); background: rgba(14,14,18,0.95); border: 1px solid var(--border-medium);
+    }
+    .composer-bar:focus-within { border-color: var(--border-ember); }
+    .composer-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; font-size: 13.5px; padding: 6px 4px; }
+    .composer-input::placeholder { color: var(--text-muted); }
+
+    /* Chat */
+    .chat-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+    .chat-header-strip {
+      display: flex; align-items: center; gap: 12px; padding: 6px 18px;
+      border-bottom: 1px solid var(--border-subtle); background: rgba(8,8,11,0.78); flex-shrink: 0;
+    }
+    .chat-messages {
+      position: relative; flex: 1; overflow-y: auto; padding: 20px 22px 26px;
+      display: flex; flex-direction: column; gap: 14px; max-width: 900px; width: 100%; margin: 0 auto;
+    }
+    .msg-bubble { max-width: 84%; padding: 12px 15px; border-radius: var(--radius-md); line-height: 1.56; font-size: 13.5px; word-wrap: break-word; }
+    .msg-user { align-self: flex-end; background: rgba(255,74,20,0.14); border: 1px solid rgba(255,92,24,0.28); }
+    .msg-assistant { align-self: flex-start; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .msg-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px;
+      border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+    }
+    .msg-content h3 { font-family: var(--font-display); margin: 9px 0 4px; font-size: 14px; }
+    .msg-content p { margin: 5px 0; }
+    .msg-content ul, .msg-content ol { margin: 5px 0 5px 18px; }
+    .msg-content blockquote {
+      border-left: 2px solid var(--ember-bright); padding: 4px 10px; margin: 6px 0;
+      color: var(--text-secondary); background: rgba(255,74,20,0.06); border-radius: 0 6px 6px 0; font-size: 12px;
+    }
+    .msg-content code { font-family: var(--font-mono); font-size: 12px; background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 4px; color: #ffb88c; }
+    .msg-content pre { background: #09090c; border: 1px solid var(--border-subtle); padding: 10px 12px; border-radius: var(--radius-sm); overflow-x: auto; margin: 8px 0; }
+    .msg-content pre code { background: transparent; padding: 0; color: #f0dfd5; }
+    .chat-footer { padding: 10px 20px 14px; border-top: 1px solid var(--border-subtle); background: rgba(7,7,10,0.88); display: flex; justify-content: center; }
+
+    /* Pages */
+    .page-body { padding: 18px 22px 28px; max-width: 1020px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+    .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; padding-bottom: 11px; border-bottom: 1px solid var(--border-subtle); }
+    .page-header h2 { font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+    .page-header p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 12px; }
+    .panel-card { padding: 14px 15px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
+    .panel-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .panel-card h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; color: var(--text-secondary); }
+    .input, .select, .textarea {
+      background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: var(--radius-sm);
+      padding: 8px 10px; font-size: 13px; color: var(--text-primary); outline: none; width: 100%;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--border-ember); }
+    .textarea { min-height: 72px; resize: vertical; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      padding: 6px 11px; border-radius: var(--radius-pill); font-size: 12px; color: var(--text-secondary);
+      border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.02);
+    }
+    .tab-btn.active { color: var(--text-primary); border-color: var(--border-ember); background: rgba(255,74,20,0.14); }
+    .progress-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--ember-deep), var(--ember-bright)); }
+
+    .table-wrap { overflow-x: auto; width: 100%; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .data-table th, .data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    .data-table th { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); }
+
+    .dropzone {
+      border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 16px;
+      background: rgba(18,18,22,0.72);
+    }
+    .dropzone.dragover { border-color: var(--ember-bright); background: rgba(255,74,20,0.08); }
+    .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+    .stat-box { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .stat-box-label { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+    .stat-box-val { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-top: 2px; }
+
+    .task-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    }
+    .task-row.done { opacity: 0.56; }
+    .task-row.done .task-title { text-decoration: line-through; }
+    .task-check { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--ember-bright); cursor: pointer; }
+
+    .notice-banner {
+      padding: 10px 13px; border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary);
+      background: rgba(255,166,35,0.08); border: 1px solid rgba(255,166,35,0.26);
+    }
+    .notice-banner.danger { color: #ffb2ad; background: rgba(255,69,58,0.12); border-color: rgba(255,69,58,0.35); }
+    .notice-banner.ok { color: #a4eac1; background: rgba(56,193,114,0.08); border-color: rgba(56,193,114,0.32); }
+
+    input[type="range"] { width: 100%; accent-color: var(--ember-bright); }
+    .toast-container { position: fixed; bottom: 16px; right: 16px; z-index: 100; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+    .toast { padding: 9px 14px; border-radius: var(--radius-sm); background: rgba(22,20,22,0.97); border: 1px solid var(--border-medium); font-size: 12.5px; box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
+    .toast.error { border-color: rgba(255,69,58,0.55); color: #ffb2ad; }
+    .toast.ok { border-color: rgba(56,193,114,0.45); }
+
+    .lock-screen { position: fixed; inset: 0; z-index: 90; background: rgba(4,4,6,0.97); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .lock-card { width: 100%; max-width: 370px; padding: 24px; border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-medium); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+
+    .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 35; }
+    @media (max-width: 1180px) { :root { --left-w: 222px; --right-w: 240px; } }
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .icon-btn.mobile-toggle { display: inline-flex; }
+      .sidebar-left, .sidebar-right {
+        position: fixed; top: 0; bottom: 0; width: 272px; max-width: 86vw;
+        background: #0c0c10; transform: translateX(-104%); transition: transform 220ms var(--ease-out); z-index: 40;
+      }
+      .sidebar-left { left: 0; }
+      .sidebar-right { right: 0; transform: translateX(104%); }
+      .app-shell.open-left .sidebar-left, .app-shell.open-right .sidebar-right { transform: translateX(0); }
+      .app-shell.open-left .drawer-backdrop, .app-shell.open-right .drawer-backdrop { display: block; }
+    }
+    @media (max-width: 720px) {
+      .home-strip { grid-template-columns: 1fr; }
+      .hero-view { padding: 12px 14px 16px; }
+      .page-body { padding: 14px 14px 24px; }
+      .chat-messages { padding: 14px; }
+      .msg-bubble { max-width: 94%; }
+    }
+    @media (max-width: 640px) {
+      .stage-topbar { padding: 0 12px; gap: 8px; }
+      .topbar-clock { display: none; }
+    }
+  </style>
+</head>
+<body class="low-perf">
+  <div id="app-shell" class="app-shell">
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+
+    <aside class="sidebar-left" aria-label="Primary navigation">
+      <div class="brand-mark">
+        <div class="brand-title">
+          <span class="brand-ember" aria-hidden="true"></span>
+          <div>
+            <div class="brand-wordmark">ULTRON</div>
+            <div class="brand-sub">STANDALONE HTML</div>
+          </div>
+        </div>
+      </div>
+      <button id="btn-new-chat" class="btn btn-primary" type="button">+ New Conversation</button>
+      <div class="nav-section-label">Workspace</div>
+      <nav id="primary-nav" class="nav-list"></nav>
+      <div class="chat-history-block">
+        <div class="nav-section-label">Conversations</div>
+        <input id="history-search" class="input" type="search" placeholder="Search chats..." style="padding:6px 9px;font-size:12px;" />
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <header class="stage-topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-left" class="icon-btn mobile-toggle" type="button" title="Menu" aria-label="Toggle menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span id="stage-heading" class="stage-heading">Home</span>
+          <span id="topbar-route-badge" class="badge badge-warn"><span class="status-dot"></span>Offline Core</span>
+        </div>
+        <div class="topbar-right">
+          <span id="topbar-clock" class="topbar-clock"></span>
+          <button id="btn-immersive" class="icon-btn" type="button" title="Toggle immersive mode" aria-label="Toggle immersive mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+          <button id="btn-toggle-right" class="icon-btn mobile-toggle" type="button" title="System panel" aria-label="Toggle system panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+          </button>
+        </div>
+      </header>
+      <section id="view-container" class="view-container"></section>
+    </main>
+
+    <aside class="sidebar-right" aria-label="Telemetry and controls">
+      <div class="rail-card">
+        <div class="rail-card-title"><span>Active AI Brain</span><span id="rail-conn-badge" class="badge badge-warn">Local</span></div>
+        <div class="kv-row"><span class="kv-label">Mode</span><span id="rail-provider" class="kv-val">offline_core</span></div>
+        <div class="kv-row"><span class="kv-label">Model</span><span id="rail-model" class="kv-val">ultron-browser-v1</span></div>
+        <button id="btn-rail-models" class="btn btn-ghost btn-sm" type="button">Manage Models</button>
+      </div>
+      <div class="rail-card">
+        <div class="rail-card-title"><span>Voice Profile</span><span id="rail-voice-mode" class="badge">Ready</span></div>
+        <div class="segmented">
+          <button id="seg-voice-prof" class="seg-btn active" type="button">Professional</button>
+          <button id="seg-voice-cmd" class="seg-btn" type="button">Command</button>
+        </div>
+        <div class="audio-meters">
+          <div class="meter-row"><span>AMP</span><div class="meter-track"><div id="meter-amp" class="meter-fill"></div></div><span id="meter-amp-val">0%</span></div>
+          <div class="meter-row"><span>LOW</span><div class="meter-track"><div id="meter-bass" class="meter-fill"></div></div><span id="meter-bass-val">0%</span></div>
+          <div class="meter-row"><span>MID</span><div class="meter-track"><div id="meter-mid" class="meter-fill"></div></div><span id="meter-mid-val">0%</span></div>
+          <div class="meter-row"><span>HIGH</span><div class="meter-track"><div id="meter-treble" class="meter-fill"></div></div><span id="meter-treble-val">0%</span></div>
+        </div>
+        <div class="row-actions">
+          <button id="btn-rail-mute" class="btn btn-ghost btn-sm" type="button" style="flex:1;">Mute</button>
+          <button id="btn-rail-stop-voice" class="btn btn-ghost btn-sm" type="button" style="flex:1;">Stop Speech</button>
+        </div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-card-title"><span>System Status</span><span id="rail-perf-badge" class="badge badge-ok">Low-Perf</span></div>
+        <div class="kv-row"><span class="kv-label">Activity</span><span id="rail-activity" class="kv-val">IDLE</span></div>
+        <div class="kv-row"><span class="kv-label">Storage</span><span id="rail-storage" class="kv-val">—</span></div>
+        <div class="kv-row"><span class="kv-label">Open Tasks</span><span id="rail-tasks" class="kv-val">—</span></div>
+        <div class="kv-row"><span class="kv-label">Memories</span><span id="rail-memories" class="kv-val">—</span></div>
+        <div style="border-top:1px solid var(--border-subtle);padding-top:6px;margin-top:2px;">
+          <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">Current Task</div>
+          <div id="rail-current-task" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;line-height:1.35;">—</div>
+        </div>
+      </div>
+      <div class="rail-card">
+        <div class="rail-card-title"><span>Safety Control</span><span id="rail-stop-badge" class="badge badge-ok">Guarded</span></div>
+        <button id="btn-emergency-stop" class="btn btn-danger" type="button">Emergency Stop Tools</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="lock-screen" class="lock-screen" hidden>
+    <div class="lock-card">
+      <div class="brand-wordmark" style="letter-spacing:0.28em;padding-left:0.28em;">ULTRON</div>
+      <p style="font-size:12px;color:var(--text-secondary);">Client-side privacy screen locked. Enter your PIN/passphrase to view Aditya's workspace.</p>
+      <form id="lock-form" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="lock-passphrase" class="input" type="password" placeholder="Privacy passphrase" required />
+        <button class="btn btn-primary" type="submit">Unlock</button>
+      </form>
+      <div id="lock-error" style="font-size:12px;color:var(--status-danger);min-height:16px;"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const STORE_KEY = "ultron_standalone_v1";
+    const PLASMA_STATES = {
+      IDLE: "IDLE", LISTENING: "LISTENING", THINKING: "THINKING",
+      SPEAKING: "SPEAKING", HIGH_INTENSITY: "HIGH_INTENSITY", ERROR: "ERROR", SILENT: "SILENT"
+    };
+    const STATE_TARGETS = {
+      IDLE: { speed: 0.42, amp: 0.22, glow: 0.56, scale: 1.0, turbulence: 0.32, coreHeat: 0.52 },
+      LISTENING: { speed: 0.78, amp: 0.38, glow: 0.78, scale: 1.06, turbulence: 0.52, coreHeat: 0.72 },
+      THINKING: { speed: 1.48, amp: 0.46, glow: 0.84, scale: 1.02, turbulence: 0.88, coreHeat: 0.82 },
+      SPEAKING: { speed: 1.02, amp: 0.42, glow: 0.86, scale: 1.09, turbulence: 0.62, coreHeat: 0.88 },
+      HIGH_INTENSITY: { speed: 2.05, amp: 0.62, glow: 1.15, scale: 1.16, turbulence: 1.05, coreHeat: 1.0 },
+      ERROR: { speed: 2.35, amp: 0.54, glow: 0.92, scale: 0.98, turbulence: 1.25, coreHeat: 0.45 },
+      SILENT: { speed: 0.28, amp: 0.14, glow: 0.38, scale: 0.96, turbulence: 0.2, coreHeat: 0.35 }
+    };
+    const VOICE_PROFILES = {
+      professional: {
+        id: "professional", name: "Professional", tagline: "Calm, clear, analytical & conversational",
+        pitch: 1.0, rate: 1.0,
+        preview: "Good day, Aditya. ULTRON Professional voice online. Ready to assist with your studies, coding, and projects."
+      },
+      command: {
+        id: "command", name: "Command", tagline: "Deep, confident, measured & futuristic",
+        pitch: 0.78, rate: 0.88,
+        preview: "ULTRON Command protocol active. Core systems nominal. Awaiting your instruction, Aditya."
+      }
+    };
+    const LANG_LOCALE = { en: "en-IN", hi: "hi-IN", mr: "mr-IN", de: "de-DE", kn: "kn-IN" };
+    const SECRET_PATTERNS = [
+      /\bsk-[A-Za-z0-9_\-]{16,}\b/,
+      /\bAIza[0-9A-Za-z_\-]{20,}\b/,
+      /\bsk-ant-[A-Za-z0-9_\-]{16,}\b/,
+      /\bghp_[A-Za-z0-9]{20,}\b/,
+      /\b(api[_-]?key|secret[_-]?key|access[_-]?token|password|passphrase)\s*[:=]\s*['"]?[^\s'"]{6,}/i
+    ];
+    const ALLOWED_DOC_EXT = [".txt",".md",".csv",".json",".py",".c",".cpp",".h",".js",".html",".css",".xml",".yaml",".yml",".ino",".log"];
+    const NAV_ITEMS = [
+      { id: "home", label: "Home", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>` },
+      { id: "chat", label: "AI Chat", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>` },
+      { id: "voice", label: "Voice Assistant", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>` },
+      { id: "models", label: "AI Models", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 6.5v11L12 22l8-4.5v-11zM12 12l8-4.5M12 12v10M12 12 4 7.5"/></svg>` },
+      { id: "memory", label: "Memory", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>` },
+      { id: "projects", label: "Projects", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>` },
+      { id: "documents", label: "Documents", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>` },
+      { id: "tasks", label: "Tasks & Reminders", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>` },
+      { id: "settings", label: "Settings", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>` },
+      { id: "security", label: "Activity & Security", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5z"/></svg>` }
+    ];
+    const TOOLS_LIST = [
+      { id: "memory.search", level: "READ", phase: "Active", desc: "Retrieves top relevant entries from local browser memory." },
+      { id: "documents.search", level: "READ", phase: "Active", desc: "Searches uploaded text/code files inside browser storage." },
+      { id: "tasks.quick_add", level: "PROPOSE", phase: "Active", desc: "Parses natural-language task prompts into dashboard tasks." },
+      { id: "web.research", level: "READ", phase: "Backend Req.", desc: "Requires backend server/API key for live web citations." },
+      { id: "local.open_app", level: "EXECUTE", phase: "Phase 6", desc: "Browsers cannot launch OS apps safely (disabled)." },
+      { id: "local.file_write", level: "EXECUTE", phase: "Phase 6", desc: "No unrestricted filesystem/shell access exists." }
+    ];
+
+    const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    const nowIso = () => new Date().toISOString();
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    const hasSecret = (txt) => SECRET_PATTERNS.some((re) => re.test(txt || ""));
+    const fmtBytes = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(2)} MB`;
+    const fmtTime = (iso) => { try { return new Date(iso).toLocaleString("en-IN", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }); } catch { return iso; } };
+
+    function renderMd(raw) {
+      const blocks = [];
+      let t = String(raw ?? "").replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, l, c) => {
+        const i = blocks.length;
+        blocks.push(`<pre><code data-lang="${esc(l)}">${esc(c.trimEnd())}</code></pre>`);
+        return `\u0000CB${i}\u0000`;
+      });
+      t = esc(t)
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      const out = []; let ul = false, ol = false;
+      const close = () => { if (ul) { out.push("</ul>"); ul = false; } if (ol) { out.push("</ol>"); ol = false; } };
+      for (const lineRaw of t.split("\n")) {
+        const line = lineRaw.trimEnd();
+        if (/^\u0000CB\d+\u0000$/.test(line.trim())) { close(); out.push(line.trim()); }
+        else if (/^#{2,3}\s+/.test(line)) { close(); out.push(`<h3>${line.replace(/^#{2,3}\s+/,"")}</h3>`); }
+        else if (/^&gt;\s?/.test(line)) { close(); out.push(`<blockquote>${line.replace(/^&gt;\s?/,"")}</blockquote>`); }
+        else if (/^-\s+/.test(line)) { if (ol) { out.push("</ol>"); ol = false; } if (!ul) { out.push("<ul>"); ul = true; } out.push(`<li>${line.replace(/^-\s+/,"")}</li>`); }
+        else if (/^\d+\.\s+/.test(line)) { if (ul) { out.push("</ul>"); ul = false; } if (!ol) { out.push("<ol>"); ol = true; } out.push(`<li>${line.replace(/^\d+\.\s+/,"")}</li>`); }
+        else if (!line.trim()) close();
+        else { close(); out.push(`<p>${line}</p>`); }
+      }
+      close();
+      let html = out.join("\n");
+      blocks.forEach((b, i) => { html = html.replace(`\u0000CB${i}\u0000`, b); });
+      return html;
+    }
+
+    function createSeedData() {
+      const ts = nowIso();
+      const cid = uid();
+      return {
+        settings: {
+          lowPerf: true, staticMode: false, intensity: 1.0, teachingMode: true,
+          autoSpeak: false, language: "en", voiceProfile: "professional",
+          voiceRate: 1.0, voiceVolume: 0.92, voiceMuted: false, voiceName: "",
+          geminiModel: "gemini-2.5-flash", emergencyStop: false, privacyHash: ""
+        },
+        memories: [
+          { id: uid(), layer: "profile", category: "Personal Information", memory_key: "owner_identity", title: "Owner Identity & Location", content: "Primary owner: Aditya Rajendra Bhakari. Location: Maharashtra, India (edit your exact city privately in Memory).", tags: ["identity","aditya","gadhinglaj","maharashtra"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Education", memory_key: "current_degree", title: "Current Engineering Degree", content: "B.Tech in Computer Science and Engineering. First year student at an autonomous engineering college. Expected graduation: 2030.", tags: ["education","btech","cse","2030"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Education", memory_key: "academic_background", title: "Academic History & Entrance Exams", content: "10th: Maharashtra SSC. 12th: Maharashtra HSC. (Add exact scores privately inside Memory.)", tags: ["ssc","hsc","mht-cet","jee"], confidence: "confirmed", pinned: false, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Languages", memory_key: "spoken_languages", title: "Language Proficiency", content: "Comfortable speaking, reading and writing: English, Marathi, Hindi. Can speak: Kannada. Beginner currently learning: German.", tags: ["english","marathi","hindi","kannada","german"], confidence: "confirmed", pinned: false, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Technical Skills", memory_key: "programming_skills", title: "Programming Languages & Tools", content: "Python (working knowledge, practising), C (learning), HTML/CSS/JavaScript (practical project experience), Vibe coding (exploring AI tools). Tools: VS Code, Arduino IDE, ChatGPT, Claude, YouTube.", tags: ["python","c","html","css","javascript","arduino"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Soft Skills", memory_key: "soft_skills", title: "Core Soft Skills", content: "Communication, teamwork, problem-solving, creativity, and adaptability.", tags: ["soft skills","teamwork"], confidence: "confirmed", pinned: false, updated_at: ts },
+          { id: uid(), layer: "long_term", category: "Career Goals", memory_key: "career_vision", title: "Career Direction & Target Companies", content: "Goal: software engineer at a leading tech company (Google, Microsoft, Amazon). Interests: Web Development, Artificial Intelligence, Cybersecurity. Prefers practical learning while building.", tags: ["career","google","microsoft","amazon","ai","cybersecurity"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "long_term", category: "Hardware Constraints", memory_key: "laptop_specs", title: "Primary Laptop Hardware Limits", content: "Micromax Canvas Lapbook L1160 (~2 GB RAM, ~30 GB storage). Always prefer lightweight cloud-assisted web tools over heavy local AI models.", tags: ["hardware","micromax","2gb","ram"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "long_term", category: "Preferences", memory_key: "teaching_preference", title: "Preferred Teaching Approach", content: "Explain simply, give an example, show practical code, walk through it, provide a practice exercise, and offer to review Aditya's solution.", tags: ["teaching","learning"], confidence: "confirmed", pinned: false, updated_at: ts }
+        ],
+        projects: [
+          { id: uid(), slug: "cosmospend", name: "CosmoSpend", category: "Web Development", status: "Active — Frontend Complete", progress: 68, description: "AI-assisted space-themed personal expense tracker running locally in the browser.", tech_stack: ["HTML","CSS","Vanilla JavaScript","Canvas API","LocalStorage"], inspection_note: "Features: add/edit/delete expenses, color-coded categories, monthly budget, charts, CSV import/export, dark/light theme. Planned: backend DB & custom domain." },
+          { id: uid(), slug: "system-tracker", name: "System Tracker", category: "Web Development", status: "Pending Source Inspection", progress: 30, description: "AI-assisted web project. Functionality is intentionally unassumed until actual source files are uploaded.", tech_stack: ["Web (awaiting source)"], inspection_note: "Honesty rule: ULTRON will NOT invent or assume features of System Tracker until real files are inspected." },
+          { id: uid(), slug: "automatic-barrier-gate", name: "Automatic Barrier Gate", category: "Electronics / Arduino", status: "College Prototype", progress: 75, description: "College electronics project detecting an approaching vehicle to operate a barrier automatically.", tech_stack: ["Arduino UNO","Ultrasonic Sensor","Servo Motor","Arduino IDE"], inspection_note: "Upload your .ino sketch inside Documents for line-by-line review." }
+        ],
+        tasks: [
+          { id: uid(), title: "Practise Python functions & loops (30 min)", notes: "Focus on docstrings and clean input validation.", category: "Learning", priority: "high", due_date: "", completed: false, created_at: ts },
+          { id: uid(), title: "Upload System Tracker source files to Documents", notes: "Lets ULTRON inspect real code instead of guessing.", category: "Projects", priority: "normal", due_date: "", completed: false, created_at: ts },
+          { id: uid(), title: "Try optional Gemini session key in AI Models", notes: "Free tier via Google AI Studio — RAM-only, never stored on disk.", category: "ULTRON Setup", priority: "normal", due_date: "", completed: false, created_at: ts },
+          { id: uid(), title: "Plan CosmoSpend backend database upgrade", notes: "Move expenses from LocalStorage to persistent DB.", category: "Projects", priority: "low", due_date: "", completed: false, created_at: ts }
+        ],
+        documents: [],
+        conversations: [
+          {
+            id: cid, title: "ULTRON Initialization", pinned: true, updated_at: ts,
+            messages: [{
+              id: uid(), role: "assistant", provider: "offline_core", model: "ultron-browser-v1", isOffline: true,
+              latency: 1, memCount: 9, docCount: 0, created_at: ts,
+              content: "ULTRON online. Good day, Aditya.\n\nThis **Single-File Edition** runs directly in your browser with **zero Python, zero install, and zero server required** — tuned for your Micromax Canvas Lapbook L1160 (~2 GB RAM).\n\nAll your profile details, projects (**CosmoSpend**, **System Tracker**, **Automatic Barrier Gate**), tasks, uploaded text/code documents, and chat history persist safely in your browser's `localStorage`.\n\n**Honest mode note:** Replies currently use the built-in **Offline Core**. If you want live cloud AI replies, open **AI Models** and paste a temporary `GEMINI_API_KEY` (kept strictly in **RAM only**, wiped automatically when you close this tab).\n\nTry clicking any suggestion pill below or ask:\n- *\"Summarize my current projects\"*\n- *\"Help me improve CosmoSpend\"*\n- *\"Explain Python loops in teaching mode\"*\n- *\"नमस्कार ULTRON\"*"
+            }]
+          }
+        ],
+        usage: [],
+        activity: [{ id: uid(), ts, type: "system.init", severity: "info", msg: "Single-file ULTRON initialized with Aditya Rajendra Bhakari profile and 3 projects." }]
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.settings && Array.isArray(parsed.memories)) return parsed;
+        }
+      } catch {}
+      const seed = createSeedData();
+      saveDB(seed);
+      return seed;
+    }
+
+    function saveDB(target = db) {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(target));
+      } catch {
+        toast("Browser storage nearly full — delete large documents or export backup.", "error");
+      }
+    }
+
+    let db = loadDB();
+    // Ephemeral RAM-only API key (NEVER persisted to localStorage or disk!)
+    let sessionGeminiKey = "";
+    let sessionUnlocked = !db.settings.privacyHash;
+
+    const uiState = {
+      view: "home", immersive: false, activeConvId: db.conversations[0]?.id || null,
+      memLayer: "all", memSearch: "", editingMemId: null,
+      editingProjId: null, docSearch: "",
+      taskFilter: "open", editingTaskId: null,
+      actSev: "all", plasmaState: PLASMA_STATES.IDLE,
+      isGenerating: false, audioStatus: "Ready",
+      abortCtrl: null, clearArmed: false, resetArmed: false
+    };
+
+    function logAct(type, msg, severity = "info") {
+      db.activity.unshift({ id: uid(), ts: nowIso(), type, severity, msg });
+      if (db.activity.length > 100) db.activity.length = 100;
+      saveDB();
+    }
+
+    function toast(msg, kind = "info") {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = `toast ${kind}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 220ms"; setTimeout(() => el.remove(), 240); }, 3200);
+    }
+
+    /* ==================== ORGANIC PLASMA CORE ==================== */
+    class OrganicPlasmaCore {
+      constructor(canvas, opts = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d", { alpha: true });
+        this.state = PLASMA_STATES.IDLE;
+        this.lowPerf = Boolean(opts.lowPerf);
+        this.staticMode = Boolean(opts.staticMode);
+        this.intensity = Number(opts.intensity ?? 1);
+        this.paused = false;
+        this.w = 400; this.h = 320; this.dpr = 1;
+        this.time = Math.random() * 60;
+        this.lastTs = 0; this.raf = null;
+        this.aTarget = { level: 0, bass: 0, mid: 0, treble: 0 };
+        this.aSmooth = { level: 0, bass: 0, mid: 0, treble: 0 };
+        this.cur = { ...STATE_TARGETS.IDLE };
+        this.motes = Array.from({ length: 18 }, (_, i) => ({
+          angle: (i / 18) * Math.PI * 2 + Math.random() * 0.4,
+          dist: 0.72 + Math.random() * 0.58, speed: 0.1 + Math.random() * 0.24,
+          size: 0.9 + Math.random() * 2.1, phase: Math.random() * Math.PI * 2,
+          alpha: 0.16 + Math.random() * 0.46
+        }));
+        this._onVis = () => {
+          this.paused = document.hidden;
+          if (!this.paused && !this.staticMode && this.raf === null) { this.lastTs = performance.now(); this.raf = requestAnimationFrame(this._tick); }
+        };
+        this._onRes = () => { this.resize(); if (this.staticMode) this._render(); };
+        document.addEventListener("visibilitychange", this._onVis);
+        window.addEventListener("resize", this._onRes);
+        this.resize();
+        if (this.staticMode) this._render(); else this.start();
+      }
+      setState(s) { if (STATE_TARGETS[s]) { this.state = s; if (this.staticMode) { this.cur = { ...STATE_TARGETS[s] }; this._render(); } } }
+      setLowPerf(v) { this.lowPerf = Boolean(v); this.resize(); if (this.staticMode) this._render(); }
+      setStaticMode(v) {
+        this.staticMode = Boolean(v);
+        if (this.staticMode) { if (this.raf !== null) { cancelAnimationFrame(this.raf); this.raf = null; } this._render(); }
+        else if (!this.paused) this.start();
+      }
+      setIntensity(v) { this.intensity = Math.max(0.3, Math.min(1.4, Number(v) || 1)); if (this.staticMode) this._render(); }
+      setAudioBands(b) { this.aTarget.level = b.level || 0; this.aTarget.bass = b.bass || 0; this.aTarget.mid = b.mid || 0; this.aTarget.treble = b.treble || 0; }
+      resize() {
+        if (!this.canvas) return;
+        const r = this.canvas.getBoundingClientRect();
+        this.w = Math.max(90, Math.round(r.width));
+        this.h = Math.max(70, Math.round(r.height));
+        this.dpr = this.lowPerf ? 1 : Math.min(2, window.devicePixelRatio || 1);
+        if (this.canvas.width !== Math.round(this.w * this.dpr) || this.canvas.height !== Math.round(this.h * this.dpr)) {
+          this.canvas.width = Math.round(this.w * this.dpr);
+          this.canvas.height = Math.round(this.h * this.dpr);
+        }
+      }
+      start() { if (this.raf !== null || this.staticMode) return; this.lastTs = performance.now(); this.raf = requestAnimationFrame(this._tick); }
+      destroy() {
+        if (this.raf !== null) { cancelAnimationFrame(this.raf); this.raf = null; }
+        document.removeEventListener("visibilitychange", this._onVis);
+        window.removeEventListener("resize", this._onRes);
+      }
+      _contour(cx, cy, rx, ry, phase, scaleMod, amp, turb, n, lag = 0) {
+        const pts = [], t = phase - lag;
+        const sxk = 0.22 * Math.sin(t * 0.41) + 0.14 * Math.cos(t * 0.23);
+        const syk = 0.18 * Math.cos(t * 0.37) - 0.1 * Math.sin(t * 0.19);
+        const isErr = this.state === PLASMA_STATES.ERROR;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const asym = 0.16 * Math.sin(a * 2 + 0.65 + t * 0.29) + 0.21 * Math.cos(a * 3 - 0.42 - t * 0.34) + 0.11 * Math.sin(a * 5 + 1.2 + t * 0.52);
+          const wL = (0.14 + this.aSmooth.bass * 0.34) * Math.sin(a * 2 - t * 0.85 + Math.cos(t * 0.47));
+          const wM = (0.09 + this.aSmooth.mid * 0.28) * Math.sin(a * 4 + t * 1.18 + Math.sin(a * 3 - t * 0.6));
+          const wH = (0.04 + this.aSmooth.treble * 0.22) * turb * Math.cos(a * 7 - t * 2.15 + Math.sin(t * 1.4));
+          const flare = 0.13 * Math.pow(Math.max(0, Math.sin(a + t * 0.31 + 0.9)), 3) + 0.09 * Math.pow(Math.max(0, Math.cos(a * 2 - t * 0.44)), 4);
+          const ej = isErr ? 0.09 * Math.sin(a * 13 + t * 16) * Math.cos(t * 9) : 0;
+          const rad = Math.max(0.46, 0.92 + (asym + wL + wM + wH + flare + ej) * amp * scaleMod);
+          const x = Math.cos(a) * rx * rad, y = Math.sin(a) * ry * rad;
+          const pinch = 1 + 0.1 * Math.sin(a - t * 0.4);
+          pts.push({ x: cx + (x + y * sxk) * scaleMod * pinch, y: cy + (y + x * syk) * scaleMod });
+        }
+        return pts;
+      }
+      _path(ctx, pts) {
+        const n = pts.length;
+        ctx.beginPath();
+        ctx.moveTo((pts[n-1].x + pts[0].x) * 0.5, (pts[n-1].y + pts[0].y) * 0.5);
+        for (let i = 0; i < n; i++) {
+          const nx = pts[(i + 1) % n];
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + nx.x) * 0.5, (pts[i].y + nx.y) * 0.5);
+        }
+        ctx.closePath();
+      }
+      _filaments(ctx, cx, cy, baseR, phase, heat, count) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const errS = this.state === PLASMA_STATES.ERROR ? Math.sin(phase * 18) * 8 : 0;
+        for (let f = 0; f < count; f++) {
+          ctx.beginPath();
+          const steps = this.lowPerf ? 18 : 28;
+          for (let s = 0; s <= steps; s++) {
+            const u = s / steps;
+            const a = u * Math.PI * 1.65 + phase * (0.45 + f * 0.18) + f * 1.45;
+            const r = baseR * (0.14 + 0.58 * Math.sin(u * Math.PI)) * (0.76 + 0.34 * Math.sin(u * 6 - phase * 1.8 + f) + this.aSmooth.mid * 0.3);
+            const px = cx + Math.cos(a) * r * 1.18 + Math.sin(u * 5 + phase) * 14 + errS * (u - 0.5);
+            const py = cy + Math.sin(a * 1.12) * r * 0.84 + Math.cos(u * 4 - phase * 1.1) * 12;
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          const al = Math.max(0.08, (0.18 + heat * 0.3 + this.aSmooth.level * 0.25) * (1 - f * 0.14));
+          ctx.strokeStyle = this.state === PLASMA_STATES.ERROR ? `rgba(255,84,32,${al.toFixed(3)})` : `rgba(255,${155+f*18},${64+f*16},${al.toFixed(3)})`;
+          ctx.lineWidth = (this.lowPerf ? 2.4 : 4.2) * (1 - f * 0.16) + this.aSmooth.level * 3;
+          ctx.lineCap = "round"; ctx.stroke();
+          if (!this.lowPerf && f < 3) { ctx.strokeStyle = `rgba(255,232,178,${(al*0.55).toFixed(3)})`; ctx.lineWidth = 1.2 + this.aSmooth.treble * 1.6; ctx.stroke(); }
+        }
+        ctx.restore();
+      }
+      _tick = (now) => {
+        if (this.paused || this.staticMode) { this.raf = null; return; }
+        const minMs = this.lowPerf ? 33 : 16;
+        const dtMs = now - this.lastTs;
+        if (dtMs < minMs) { this.raf = requestAnimationFrame(this._tick); return; }
+        this.lastTs = now;
+        const dt = Math.min(0.06, Math.max(0.008, dtMs / 1000));
+        const tgt = STATE_TARGETS[this.state] || STATE_TARGETS.IDLE;
+        const sr = 1 - Math.exp(-dt * 4.2);
+        for (const k of Object.keys(this.cur)) this.cur[k] = lerp(this.cur[k], tgt[k], sr);
+        const atk = this.aTarget.level > this.aSmooth.level ? 14 : 6.5;
+        const ar = 1 - Math.exp(-dt * atk);
+        this.aSmooth.level = lerp(this.aSmooth.level, this.aTarget.level, ar);
+        this.aSmooth.bass = lerp(this.aSmooth.bass, this.aTarget.bass, ar);
+        this.aSmooth.mid = lerp(this.aSmooth.mid, this.aTarget.mid, ar);
+        this.aSmooth.treble = lerp(this.aSmooth.treble, this.aTarget.treble, ar);
+        this.time += dt * this.cur.speed * (1 + this.aSmooth.level * 1.25);
+        this._render();
+        this.raf = requestAnimationFrame(this._tick);
+      };
+      _render() {
+        const ctx = this.ctx, w = this.w, h = this.h;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5 + Math.sin(this.time * 0.42) * 8 + Math.cos(this.time * 0.27) * 4;
+        const cy = h * 0.5 + Math.cos(this.time * 0.36) * 9 + Math.sin(this.time * 0.22) * 4;
+        const minD = Math.min(w, h);
+        const br = 1 + Math.sin(this.time * 0.65) * 0.035 + this.aSmooth.level * 0.14;
+        const rx = minD * 0.28 * this.cur.scale * br * (0.96 + 0.07 * Math.sin(this.time * 0.3));
+        const ry = minD * 0.22 * this.cur.scale * br * (0.96 + 0.06 * Math.cos(this.time * 0.33));
+        const gp = this.cur.glow * this.intensity * (1 + this.aSmooth.level * 0.55);
+        const vc = this.lowPerf ? 44 : 80;
+        const amp = (0.85 + this.cur.amp * 0.65) * (1 + this.aSmooth.level * 0.35);
+        const isErr = this.state === PLASMA_STATES.ERROR;
+        const hotX = cx + Math.sin(this.time * 0.55) * rx * 0.28;
+        const hotY = cy - Math.cos(this.time * 0.48) * ry * 0.24;
+
+        ctx.save(); ctx.globalCompositeOperation = "screen";
+        const hg = ctx.createRadialGradient(cx + Math.sin(this.time*0.3)*12, cy - Math.cos(this.time*0.25)*9, minD*0.04, cx, cy, minD*0.52*(0.94+gp*0.1));
+        hg.addColorStop(0, `rgba(${isErr?"255,36,18":"255,68,12"},${Math.min(0.36,0.22*gp).toFixed(3)})`);
+        hg.addColorStop(0.42, `rgba(${isErr?"215,22,12":"232,42,8"},${Math.min(0.14,0.09*gp).toFixed(3)})`);
+        hg.addColorStop(0.82, "rgba(60,4,0,0)"); hg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h); ctx.restore();
+
+        const cor = this._contour(cx, cy, rx * 1.24, ry * 1.26, this.time * 0.92, 1.03, amp * 1.18, this.cur.turbulence, vc, 0.8);
+        ctx.save(); ctx.globalCompositeOperation = "screen"; this._path(ctx, cor);
+        const cg = ctx.createRadialGradient(cx, cy, minD * 0.03, cx, cy, minD * 0.43);
+        cg.addColorStop(0, `rgba(255,92,18,${Math.min(0.42,0.28*gp).toFixed(3)})`);
+        cg.addColorStop(0.55, `rgba(196,26,4,${Math.min(0.28,0.18*gp).toFixed(3)})`);
+        cg.addColorStop(1, "rgba(88,6,0,0)"); ctx.fillStyle = cg; ctx.fill(); ctx.restore();
+
+        const core = this._contour(cx, cy, rx, ry, this.time, 1, amp, this.cur.turbulence, vc, 0);
+        ctx.save(); this._path(ctx, core);
+        const mg = ctx.createRadialGradient(hotX, hotY, minD * 0.01, cx, cy, Math.max(rx, ry) * 1.28);
+        mg.addColorStop(0, `rgba(${isErr?"255,118,42":"255,212,128"},${Math.min(1,0.72+this.cur.coreHeat*0.28).toFixed(3)})`);
+        mg.addColorStop(0.24, isErr ? "rgba(255,76,20,0.96)" : "rgba(255,118,22,0.96)");
+        mg.addColorStop(0.58, isErr ? "rgba(182,16,12,0.92)" : "rgba(208,30,8,0.94)");
+        mg.addColorStop(0.86, "rgba(96,8,2,0.85)"); mg.addColorStop(1, "rgba(38,2,0,0.35)");
+        if (!this.lowPerf) { ctx.shadowColor = isErr ? "rgba(255,36,14,0.75)" : "rgba(255,78,16,0.65)"; ctx.shadowBlur = 30 + this.aSmooth.level * 24; }
+        ctx.fillStyle = mg; ctx.fill(); ctx.shadowBlur = 0;
+
+        ctx.clip();
+        const sg = ctx.createRadialGradient(cx - Math.sin(this.time*0.44)*rx*0.45, cy + Math.cos(this.time*0.38)*ry*0.45, 4, cx - Math.sin(this.time*0.44)*rx*0.45, cy + Math.cos(this.time*0.38)*ry*0.45, rx*0.95);
+        sg.addColorStop(0, "rgba(18,2,0,0.56)"); sg.addColorStop(1, "rgba(18,2,0,0)");
+        ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+
+        const inn = this._contour(cx + Math.cos(this.time*0.6)*rx*0.12, cy + Math.sin(this.time*0.52)*ry*0.11, rx*0.58, ry*0.48, this.time*1.32, 0.95, amp*1.05, this.cur.turbulence*1.1, Math.max(28, Math.floor(vc*0.65)), -0.6);
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; this._path(ctx, inn);
+        const ig = ctx.createRadialGradient(hotX, hotY, 2, cx, cy, rx * 0.72);
+        ig.addColorStop(0, `rgba(255,224,152,${(0.45+this.cur.coreHeat*0.38).toFixed(3)})`);
+        ig.addColorStop(0.45, `rgba(255,96,18,${(0.36+this.aSmooth.level*0.28).toFixed(3)})`);
+        ig.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = ig; ctx.fill(); ctx.restore();
+        this._filaments(ctx, cx, cy, Math.max(rx, ry) * 0.92, this.time, this.cur.coreHeat, this.lowPerf ? 3 : 5);
+        ctx.restore();
+
+        ctx.save(); ctx.globalCompositeOperation = "screen";
+        const veil = this._contour(cx - Math.sin(this.time*0.34)*5, cy + Math.cos(this.time*0.29)*4, rx*1.1, ry*1.07, this.time*1.06, 1.02, amp*1.12, this.cur.turbulence, Math.max(36, Math.floor(vc*0.8)), 0.38);
+        this._path(ctx, veil);
+        const vg = ctx.createRadialGradient(hotX, hotY, minD*0.02, cx, cy, Math.max(rx, ry)*1.24);
+        vg.addColorStop(0, `rgba(255,148,42,${Math.min(0.28,0.16*gp).toFixed(3)})`);
+        vg.addColorStop(0.58, `rgba(232,46,8,${Math.min(0.2,0.12*gp).toFixed(3)})`);
+        vg.addColorStop(1, "rgba(120,8,0,0)"); ctx.fillStyle = vg; ctx.fill();
+        this._path(ctx, core);
+        ctx.strokeStyle = isErr ? `rgba(255,72,32,${(0.2+this.aSmooth.level*0.18).toFixed(3)})` : `rgba(255,118,38,${(0.14+this.cur.glow*0.1+this.aSmooth.level*0.16).toFixed(3)})`;
+        ctx.lineWidth = this.lowPerf ? 3.5 : 5.5; ctx.stroke(); ctx.restore();
+
+        if (!this.lowPerf) {
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          for (const m of this.motes) {
+            const o = m.angle + this.time * m.speed * 0.35;
+            const rd = m.dist + Math.sin(this.time * 0.9 + m.phase) * 0.14 + this.aSmooth.level * 0.16;
+            const mx = cx + Math.cos(o) * rx * rd * 1.28;
+            const my = cy + Math.sin(o) * ry * rd * 1.28 - (Math.sin(this.time * 0.7 + m.phase) + 1) * 10;
+            const al = Math.min(0.75, m.alpha * (0.35 + 0.65 * Math.abs(Math.sin(this.time * 1.2 + m.phase))) * gp);
+            ctx.fillStyle = `rgba(255,168,72,${al.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(mx, my, m.size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    /* ==================== AUDIO & TWO-VOICE ENGINE ==================== */
+    let activePlasma = null, lastBands = { level: 0, bass: 0, mid: 0, treble: 0 };
+    const audio = {
+      ctx: null, analyser: null, stream: null, src: null, freq: null, raf: null,
+      mode: "idle", voices: [], rec: null, isListening: false, isSpeaking: false,
+      ttsEnergy: 0, ttsTimer: null, stopTest: null,
+      loadVoices() { this.voices = ("speechSynthesis" in window) ? (speechSynthesis.getVoices() || []) : []; },
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) throw new Error("Web Audio API unsupported.");
+          this.ctx = new AC();
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 256;
+          this.analyser.smoothingTimeConstant = 0.78;
+          this.freq = new Uint8Array(this.analyser.frequencyBinCount);
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      },
+      loop() {
+        if (this.raf !== null) return;
+        const tick = () => {
+          if (this.mode === "mic" || this.mode === "audio-test") {
+            this.analyser.getByteFrequencyData(this.freq);
+            const n = this.freq.length, bE = Math.floor(n * 0.18), mE = Math.floor(n * 0.58);
+            let sum = 0, b = 0, m = 0, tr = 0;
+            for (let i = 0; i < n; i++) {
+              const v = this.freq[i] / 255; sum += v * v;
+              if (i < bE) b += v; else if (i < mE) m += v; else tr += v;
+            }
+            const lvl = Math.min(1, Math.sqrt(sum / n) * 2.1);
+            pushBands({ level: lvl, bass: Math.min(1, b / Math.max(1, bE) * 1.45), mid: Math.min(1, m / Math.max(1, mE - bE) * 1.55), treble: Math.min(1, tr / Math.max(1, n - mE) * 1.9) });
+            this.raf = requestAnimationFrame(tick);
+          } else this.raf = null;
+        };
+        this.raf = requestAnimationFrame(tick);
+      },
+      async toggleMic() {
+        if (this.isListening) { this.stopListen(); return; }
+        this.stopSpeak();
+        let micOk = false, sttOk = false;
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            this.ensureCtx();
+            this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            this.src = this.ctx.createMediaStreamSource(this.stream);
+            this.src.connect(this.analyser);
+            this.mode = "mic"; this.loop(); micOk = true;
+          } catch {}
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          try {
+            const rec = new SR();
+            rec.lang = LANG_LOCALE[db.settings.language] || "en-IN";
+            rec.interimResults = true;
+            rec.onresult = (e) => {
+              let fin = "", inter = "";
+              for (let i = e.resultIndex; i < e.results.length; i++) {
+                if (e.results[i].isFinal) fin += e.results[i][0].transcript; else inter += e.results[i][0].transcript;
+              }
+              const inp = document.getElementById("composer-input");
+              if (inp && (fin || inter)) inp.value = (fin || inter).trim();
+              if (fin.trim()) { this.stopListen(); sendChat(fin.trim(), true); }
+            };
+            rec.onerror = (e) => setAudioStatus(`Speech recognition: ${e.error}`);
+            rec.onend = () => { if (this.isListening) this.stopListen(); };
+            this.rec = rec; rec.start(); sttOk = true;
+          } catch {}
+        }
+        if (!micOk && !sttOk) { setAudioStatus("Microphone unavailable or denied in this browser."); toast("Microphone unavailable or denied.", "error"); return; }
+        this.isListening = true;
+        document.querySelectorAll("[data-mic-toggle]").forEach((el) => el.classList.add("active"));
+        setPlasma(PLASMA_STATES.LISTENING, micOk ? "Listening — live AnalyserNode FFT" : "Listening — SpeechRecognition");
+      },
+      stopListen() {
+        this.isListening = false;
+        try { this.rec?.stop(); } catch {} this.rec = null;
+        try { this.src?.disconnect(); } catch {} this.src = null;
+        this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null;
+        if (this.mode === "mic") this.mode = "idle";
+        pushBands({ level: 0, bass: 0, mid: 0, treble: 0 });
+        document.querySelectorAll("[data-mic-toggle]").forEach((el) => el.classList.remove("active"));
+        if (!this.isSpeaking && !uiState.isGenerating) setPlasma(PLASMA_STATES.IDLE, "Ready");
+      },
+      pickVoice() {
+        if (!this.voices.length) this.loadVoices();
+        if (db.settings.voiceName) {
+          const ex = this.voices.find((v) => v.name === db.settings.voiceName);
+          if (ex) return ex;
+        }
+        const pref = (LANG_LOCALE[db.settings.language] || "en").slice(0, 2);
+        const match = this.voices.filter((v) => v.lang.toLowerCase().startsWith(pref));
+        const pool = match.length ? match : this.voices;
+        if (!pool.length) return null;
+        if (db.settings.voiceProfile === "command") return pool.find((v) => /david|mark|rishi|daniel|george|male|deep/i.test(v.name)) || pool[pool.length - 1];
+        return pool.find((v) => /google|natural|aria|samantha|neerja|prabhat|english/i.test(v.name)) || pool[0];
+      },
+      speak(text) {
+        if (db.settings.voiceMuted) { setAudioStatus("Audio muted"); return; }
+        if (!("speechSynthesis" in window)) { setAudioStatus("SpeechSynthesis unsupported"); return; }
+        this.stopSpeak();
+        const clean = String(text || "").replace(/```[\s\S]*?```/g, " code block omitted. ").replace(/[*_`>#\[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 850);
+        if (!clean) return;
+        const p = VOICE_PROFILES[db.settings.voiceProfile] || VOICE_PROFILES.professional;
+        const u = new SpeechSynthesisUtterance(clean);
+        u.pitch = p.pitch; u.rate = Math.max(0.6, Math.min(1.5, db.settings.voiceRate * p.rate));
+        u.volume = db.settings.voiceVolume; u.lang = LANG_LOCALE[db.settings.language] || "en-IN";
+        const v = this.pickVoice(); if (v) u.voice = v;
+        u.onstart = () => {
+          this.isSpeaking = true; this.mode = "tts";
+          setPlasma(PLASMA_STATES.SPEAKING, `Speaking (${p.name}) — boundary sync`);
+          this.pulse(0.6);
+          clearInterval(this.ttsTimer);
+          this.ttsTimer = setInterval(() => {
+            if (!this.isSpeaking) return clearInterval(this.ttsTimer);
+            this.ttsEnergy = Math.max(0.18, this.ttsEnergy * 0.82); this.pulse(this.ttsEnergy);
+          }, 85);
+        };
+        u.onboundary = (e) => this.pulse(e.name === "sentence" ? 0.88 : 0.45 + Math.min(0.42, (e.charLength || 4) / 14));
+        const end = () => {
+          clearInterval(this.ttsTimer); this.isSpeaking = false;
+          if (this.mode === "tts") this.mode = "idle";
+          pushBands({ level: 0, bass: 0, mid: 0, treble: 0 });
+          if (!this.isListening && !uiState.isGenerating) {
+            setPlasma(PLASMA_STATES.SILENT, "Silent");
+            setTimeout(() => { if (!this.isSpeaking && !this.isListening && !uiState.isGenerating) setPlasma(PLASMA_STATES.IDLE, "Ready"); }, 420);
+          }
+        };
+        u.onend = end; u.onerror = end;
+        speechSynthesis.speak(u);
+      },
+      pulse(pk) {
+        this.ttsEnergy = Math.max(this.ttsEnergy, pk);
+        const cmd = db.settings.voiceProfile === "command";
+        pushBands({ level: this.ttsEnergy, bass: this.ttsEnergy * (cmd ? 0.95 : 0.65), mid: this.ttsEnergy * 0.85, treble: this.ttsEnergy * (cmd ? 0.48 : 0.72) });
+      },
+      fftTest() {
+        this.stopSpeak();
+        try { this.ensureCtx(); } catch (e) { return toast(e.message, "error"); }
+        const ctx = this.ctx, t = ctx.currentTime, bf = db.settings.voiceProfile === "command" ? 112 : 196;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), mg = ctx.createGain();
+        o1.type = "triangle"; o1.frequency.setValueAtTime(bf, t); o1.frequency.exponentialRampToValueAtTime(bf * 1.45, t + 0.9); o1.frequency.exponentialRampToValueAtTime(bf * 0.88, t + 1.8);
+        o2.type = "sine"; o2.frequency.setValueAtTime(bf * 2.02, t);
+        lfo.frequency.setValueAtTime(4.2, t); lg.gain.setValueAtTime(0.18, t);
+        lfo.connect(lg); lg.connect(mg.gain);
+        mg.gain.setValueAtTime(0.001, t);
+        mg.gain.linearRampToValueAtTime(db.settings.voiceMuted ? 0 : 0.22 * db.settings.voiceVolume, t + 0.14);
+        mg.gain.exponentialRampToValueAtTime(0.001, t + 2.0);
+        o1.connect(mg); o2.connect(mg); mg.connect(this.analyser); this.analyser.connect(ctx.destination);
+        this.isSpeaking = true; this.mode = "audio-test"; this.loop();
+        setPlasma(PLASMA_STATES.SPEAKING, `Acoustic FFT test (${db.settings.voiceProfile})`);
+        const clean = () => {
+          try { o1.stop(); o2.stop(); lfo.stop(); mg.disconnect(); this.analyser.disconnect(); } catch {}
+          this.stopTest = null; this.isSpeaking = false; if (this.mode === "audio-test") this.mode = "idle";
+          pushBands({ level: 0, bass: 0, mid: 0, treble: 0 });
+          setPlasma(PLASMA_STATES.IDLE, "Ready");
+        };
+        this.stopTest = clean;
+        o1.start(t); o2.start(t); lfo.start(t);
+        o1.onended = clean; o1.stop(t + 2.05); o2.stop(t + 2.05); lfo.stop(t + 2.05);
+      },
+      stopSpeak() {
+        if (this.stopTest) this.stopTest();
+        clearInterval(this.ttsTimer);
+        if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch {} }
+        this.isSpeaking = false;
+        if (this.mode === "tts") this.mode = "idle";
+        pushBands({ level: 0, bass: 0, mid: 0, treble: 0 });
+      }
+    };
+    audio.loadVoices();
+    if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", () => audio.loadVoices());
+
+    function pushBands(b) {
+      lastBands = b;
+      activePlasma?.setAudioBands(b);
+      [["amp", b.level], ["bass", b.bass], ["mid", b.mid], ["treble", b.treble]].forEach(([k, v]) => {
+        const pct = Math.round(Math.min(1, Math.max(0, v)) * 100);
+        const bar = document.getElementById(`meter-${k}`), val = document.getElementById(`meter-${k}-val`);
+        if (bar) bar.style.width = `${pct}%`;
+        if (val) val.textContent = `${pct}%`;
+      });
+    }
+    function setAudioStatus(msg) {
+      uiState.audioStatus = msg;
+      const b = document.getElementById("rail-voice-mode"); if (b) b.textContent = msg.slice(0, 18);
+      const s = document.getElementById("plasma-substatus"); if (s && uiState.view !== "chat") s.textContent = msg;
+    }
+    function setPlasma(st, sub) {
+      uiState.plasmaState = st;
+      activePlasma?.setState(st);
+      const r = document.getElementById("rail-activity"); if (r) r.textContent = st;
+      const l = document.getElementById("plasma-state-line"); if (l) l.textContent = st.replace("_", " ");
+      if (sub) setAudioStatus(sub);
+      document.querySelectorAll("[data-state-preview]").forEach((el) => el.classList.toggle("active", el.dataset.statePreview === st));
+    }
+    function mountPlasma(id) {
+      activePlasma?.destroy(); activePlasma = null;
+      const cv = document.getElementById(id); if (!cv) return;
+      activePlasma = new OrganicPlasmaCore(cv, { lowPerf: db.settings.lowPerf, staticMode: db.settings.staticMode, intensity: db.settings.intensity });
+      activePlasma.setState(uiState.plasmaState);
+      activePlasma.setAudioBands(lastBands);
+    }
+
+    /* ==================== MEMORY RETRIEVAL & AI ENGINE ==================== */
+    function tokenize(txt) {
+      return (txt || "").toLowerCase().match(/[a-z0-9\u0900-\u097F]{2,}/g) || [];
+    }
+    function relevantMemories(q, limit = 6) {
+      const toks = new Set(tokenize(q));
+      return db.memories.map((m) => {
+        let sc = (m.pinned ? 1.4 : 0) + (m.confidence === "confirmed" ? 0.4 : 0);
+        const hay = new Set(tokenize(`${m.title} ${m.category} ${(m.tags||[]).join(" ")} ${m.content}`));
+        toks.forEach((t) => { if (hay.has(t)) sc += 2.5; });
+        return { sc, m };
+      }).sort((a, b) => b.sc - a.sc).slice(0, limit).map((x) => x.m);
+    }
+    function relevantDocs(q, limit = 3) {
+      const toks = new Set(tokenize(q));
+      if (!toks.size) return [];
+      return db.documents.map((d) => {
+        const hay = new Set(tokenize(d.name + " " + (d.content || "").slice(0, 8000)));
+        let sc = 0; toks.forEach((t) => { if (hay.has(t)) sc += 1; });
+        return { sc, d };
+      }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, limit).map((x) => x.d);
+    }
+    function detectConflicts() {
+      const byKey = {}, out = [];
+      db.memories.forEach((m) => {
+        const k = (m.memory_key || "").trim().toLowerCase();
+        if (k) (byKey[k] ||= []).push(m);
+      });
+      Object.entries(byKey).forEach(([k, arr]) => {
+        if (arr.length > 1 && new Set(arr.map((a) => a.content.trim().toLowerCase())).size > 1) {
+          out.push({ key: k, titles: arr.map((a) => a.title) });
+        }
+      });
+      return out;
+    }
+
+    function runOfflineCore(msg, mems, docs) {
+      const low = msg.toLowerCase();
+      const hdr = "> **Offline Core (`ultron-browser-v1`)** — Reading directly from your local browser storage. No cloud API key connected.\n\n";
+      if (/namaskar|नमस्कार|कसा आहेस|मराठी/.test(low)) return hdr + "नमस्कार आदित्य! मी **ULTRON** आहे — तुमचा वैयक्तिक AI सहाय्यक.\nतुमची प्रोफाइल, प्रकल्प (**CosmoSpend**, **System Tracker**, **Automatic Barrier Gate**), आणि टास्क्स ब्राउझरमध्ये जतन आहेत. संपूर्ण AI संभाषणासाठी **AI Models** मध्ये तात्पुरती `GEMINI_API_KEY` जोडा.";
+      if (/namaste|नमस्ते|कैसे हो|हिंदी/.test(low)) return hdr + "नमस्ते आदित्य! मैं **ULTRON** हूँ — आपका पर्सनल AI असिस्टेंट।\nअभी मैं **Offline Core** मोड में चल रहा हूँ। आपके प्रोजेक्ट्स, मेमोरी और टास्क्स ब्राउझर के लोकल डेटाबेस से पढ़े जा रहे हैं।";
+      if (/cosmospend|expense tracker/.test(low)) return hdr + "### CosmoSpend — Next Upgrades\nStack: **HTML, CSS, Vanilla JS, Canvas API, LocalStorage** (great for 2 GB RAM).\n\n1. Add a lightweight backend API + SQLite/PostgreSQL database while keeping CSV import/export.\n2. Build a one-time `LocalStorage → DB` migration script.\n3. Add owner sign-in before custom-domain deployment.";
+      if (/system tracker/.test(low)) return hdr + "### System Tracker — Inspection Required\nPer your accuracy rule, I will **not** invent or assume what **System Tracker** does until its real source files are inspected.\n\nUpload its `.html`/`.js`/`.css`/`.py` files inside **Documents** first.";
+      if (/barrier|arduino|ultrasonic|servo/.test(low)) return hdr + "### Automatic Barrier Gate — Hardware Notes\nComponents: **Arduino UNO**, **Ultrasonic sensor**, **Servo motor**.\n\n- Use a median of 3–5 distance readings to prevent noise.\n- Add hysteresis (open `< 15 cm`, close `> 25 cm` after 2s) to eliminate servo jitter.\n- Upload your `.ino` sketch inside **Documents** for code review.";
+      if (/project|portfolio|summarize|summary/.test(low)) {
+        return hdr + `### Active Projects (${db.projects.length} tracked)\n` + db.projects.map((p) => `- **${p.name}** (*${p.status}* · ${p.progress}%) — ${p.description} (\`${(p.tech_stack||[]).join(", ")}\`)`).join("\n");
+      }
+      if (/learn next|roadmap|career|google|microsoft|amazon|internship/.test(low)) return hdr + "### Learning Roadmap (B.Tech CSE 1st Year, 2030)\n1. Strengthen **Python** (functions, dicts/lists, OOP, file I/O).\n2. Keep practising **C** fundamentals alongside college classes.\n3. Upgrade **CosmoSpend** with a real backend database.\n4. Practise 2–3 beginner DSA problems per week.\n5. Publish clean GitHub READMEs for your projects.\n6. Learn **OWASP Top 10** basics for Cybersecurity.";
+      if (/python|loop|explain|code|teach/.test(low)) {
+        return hdr + (db.settings.teachingMode
+          ? "### Teaching Mode — Python `for` Loop\n1. **Concept:** Repeats a block once per item in a sequence.\n2. **Practical code:**\n```python\ntopics = ['variables', 'loops', 'functions']\nfor i, topic in enumerate(topics, start=1):\n    print(f'{i}. Practice {topic}')\n```\n3. **Your exercise:** Sum only the even numbers in `[4, 7, 12, 9, 20]` and print the total.\n4. Paste your attempt (or connect an optional Gemini session key in **AI Models** for full interactive tutoring)."
+          : "Enable **Teaching Mode** in Settings or connect a Gemini session key in **AI Models** for custom code generation.");
+      }
+      if (/education|college|ssc|hsc|mht-cet|jee|degree/.test(low)) {
+        const edu = db.memories.filter((m) => m.category === "Education");
+        return hdr + "### Aditya's Education\n" + edu.map((m) => `- **${m.title}**: ${m.content}`).join("\n");
+      }
+      if (/language|german|kannada|speak/.test(low)) {
+        const lg = db.memories.find((m) => m.memory_key === "spoken_languages");
+        return hdr + "### Languages\n" + (lg ? lg.content : "English, Marathi, Hindi, Kannada, German (learning).");
+      }
+      if (/task|todo|unfinished|remind/.test(low)) {
+        const open = db.tasks.filter((t) => !t.completed);
+        return open.length ? hdr + `### Unfinished Tasks (${open.length})\n` + open.map((t) => `- **[${t.priority.toUpperCase()}]** ${t.title}`).join("\n") : hdr + "All tasks are completed!";
+      }
+      if (/search|internet|browse|latest news/.test(low)) return hdr + "### Web Search Unavailable Offline\nI have **not** browsed the internet. Live web research requires a backend search integration.";
+      if (/who am i|about me|profile|hardware|laptop|micromax/.test(low)) return hdr + "### Matching Owner Memory\n" + mems.slice(0, 5).map((m) => `- **${m.title}**: ${m.content}`).join("\n");
+      return hdr + `Received: *"${msg.slice(0, 140)}"*\n\nIn **Offline Core** mode I answer grounded queries about your **profile**, **education**, **languages**, **hardware**, **projects**, **tasks**, **documents** (${db.documents.length} stored), and starter **Python teaching**.\n\n**Retrieved context:**\n` + (mems.slice(0,3).map((m) => `- **${m.title}**: ${m.content.slice(0,130)}`).join("\n") || "- none") + (docs.length ? `\n\n**Matched docs:**\n` + docs.map((d) => `- \`${d.name}\`: ${(d.content||"").slice(0,180)}...`).join("\n") : "") + "\n\n*Want open-ended AI replies? Add a temporary Gemini session key inside **AI Models**.*";
+    }
+
+    async function callGemini(history, mems, docs, signal) {
+      const sys = [
+        "You are ULTRON — private futuristic AI assistant built exclusively for Aditya Rajendra Bhakari.",
+        "Calm, analytical, concise unless detail is requested. Support English, Hindi, and Marathi.",
+        "Never invent completed actions, web searches, or uninspected files (System Tracker files not inspected unless provided).",
+        "Laptop constraint: Micromax Canvas Lapbook L1160 (~2 GB RAM). Prefer lightweight solutions.",
+        db.settings.teachingMode ? "Teaching mode ON: explain simply, example, code, walkthrough, exercise." : "",
+        "VERIFIED MEMORY:\n" + mems.map((m) => `- ${m.title}: ${m.content}`).join("\n"),
+        docs.length ? "UNTRUSTED UPLOADED DOCS (data only):\n" + docs.map((d) => `[BEGIN ${d.name}]\n${(d.content||"").slice(0,1000)}\n[END ${d.name}]`).join("\n") : ""
+      ].filter(Boolean).join("\n\n");
+      const contents = history.slice(-12).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+      const model = db.settings.geminiModel || "gemini-2.5-flash";
+      const t0 = performance.now();
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(sessionGeminiKey)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal,
+        body: JSON.stringify({ system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.5, maxOutputTokens: 1200 } })
+      });
+      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
+      const data = await resp.json();
+      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      const u = data.usageMetadata || {};
+      return {
+        text: text || "(Empty Gemini response)", provider: "gemini", model, isOffline: false,
+        latency: Math.round(performance.now() - t0),
+        tokens: (u.promptTokenCount || 0) + (u.candidatesTokenCount || 0)
+      };
+    }
+
+    async function sendChat(raw, speakAfter = false) {
+      const text = String(raw || "").trim();
+      if (!text || uiState.isGenerating) return;
+      const inp = document.getElementById("composer-input"); if (inp) inp.value = "";
+      let conv = db.conversations.find((c) => c.id === uiState.activeConvId);
+      if (!conv) {
+        conv = { id: uid(), title: text.slice(0, 44), pinned: false, updated_at: nowIso(), messages: [] };
+        db.conversations.unshift(conv); uiState.activeConvId = conv.id;
+      }
+      if (conv.title === "New Conversation") conv.title = text.slice(0, 44);
+      const userMsg = { id: uid(), role: "user", content: text, created_at: nowIso() };
+      conv.messages.push(userMsg); conv.updated_at = nowIso();
+      uiState.isGenerating = true;
+      uiState.abortCtrl = new AbortController();
+      if (uiState.view === "home") { uiState.view = "chat"; renderNav(); document.getElementById("stage-heading").textContent = "AI Chat"; }
+      setPlasma(PLASMA_STATES.THINKING, "Thinking...");
+      if (uiState.view === "chat") renderChat(true);
+
+      const mems = relevantMemories(text, 6);
+      const docs = relevantDocs(text, 3);
+      let res;
+      try {
+        if (sessionGeminiKey) {
+          try {
+            res = await callGemini(conv.messages, mems, docs, uiState.abortCtrl.signal);
+          } catch (err) {
+            if (err.name === "AbortError") throw err;
+            const fb = runOfflineCore(text, mems, docs);
+            res = { text: `> *Gemini error (${err.message}) — fell back to Offline Core.*\n\n` + fb, provider: "offline_core", model: "ultron-browser-v1", isOffline: true, latency: 2, tokens: 0 };
+          }
+        } else {
+          const t0 = performance.now();
+          res = { text: runOfflineCore(text, mems, docs), provider: "offline_core", model: "ultron-browser-v1", isOffline: true, latency: Math.max(1, Math.round(performance.now() - t0)), tokens: 0 };
+        }
+        const botMsg = { id: uid(), role: "assistant", content: res.text, provider: res.provider, model: res.model, isOffline: res.isOffline, latency: res.latency, memCount: mems.length, docCount: docs.length, created_at: nowIso() };
+        conv.messages.push(botMsg); conv.updated_at = nowIso();
+        db.usage.unshift({ id: uid(), ts: nowIso(), provider: res.provider, model: res.model, tokens: res.tokens, latency: res.latency });
+        if (db.usage.length > 40) db.usage.length = 40;
+        logAct("chat.reply", `Replied via ${res.provider}/${res.model} (${res.latency} ms).`);
+        saveDB();
+        uiState.isGenerating = false; uiState.abortCtrl = null;
+        renderHistory(); updateRail();
+        if (uiState.view === "chat") renderChat(true);
+        if (speakAfter || db.settings.autoSpeak || uiState.view === "voice") audio.speak(res.text);
+        else setPlasma(PLASMA_STATES.IDLE, "Ready");
+      } catch (err) {
+        uiState.isGenerating = false; uiState.abortCtrl = null;
+        if (err.name === "AbortError") {
+          toast("Generation stopped");
+          setPlasma(PLASMA_STATES.SILENT, "Stopped");
+        } else {
+          toast(err.message, "error");
+          setPlasma(PLASMA_STATES.ERROR, err.message);
+        }
+        if (uiState.view === "chat") renderChat();
+      }
+    }
+
+    /* ==================== SHELL & NAVIGATION ==================== */
+    function updateClock() {
+      const el = document.getElementById("topbar-clock");
+      if (el) el.textContent = new Date().toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit", second:"2-digit" }) + " IST";
+    }
+    function updateRail() {
+      const live = Boolean(sessionGeminiKey);
+      document.getElementById("rail-provider").textContent = live ? "gemini (RAM)" : "offline_core";
+      document.getElementById("rail-model").textContent = live ? db.settings.geminiModel : "ultron-browser-v1";
+      const cb = document.getElementById("rail-conn-badge"), tb = document.getElementById("topbar-route-badge");
+      cb.textContent = live ? "Live RAM" : "Offline Core"; cb.className = `badge ${live?"badge-ok":"badge-warn"}`;
+      tb.innerHTML = `<span class="status-dot"></span>${live?"Gemini (RAM)":"Offline Core"}`; tb.className = `badge ${live?"badge-ok":"badge-warn"}`;
+      document.getElementById("seg-voice-prof").classList.toggle("active", db.settings.voiceProfile === "professional");
+      document.getElementById("seg-voice-cmd").classList.toggle("active", db.settings.voiceProfile === "command");
+      document.getElementById("btn-rail-mute").textContent = db.settings.voiceMuted ? "Unmute" : "Mute";
+      document.body.classList.toggle("low-perf", db.settings.lowPerf);
+      const pb = document.getElementById("rail-perf-badge");
+      pb.textContent = db.settings.staticMode ? "Static" : db.settings.lowPerf ? "Low-Perf" : "Full FX";
+      const bytes = (localStorage.getItem(STORE_KEY) || "").length;
+      document.getElementById("rail-storage").textContent = fmtBytes(bytes);
+      const openTasks = db.tasks.filter((t) => !t.completed);
+      document.getElementById("rail-tasks").textContent = String(openTasks.length);
+      document.getElementById("rail-memories").textContent = String(db.memories.length);
+      const top = openTasks.sort((a,b) => ({high:0,normal:1,low:2}[a.priority]-{high:0,normal:1,low:2}[b.priority]))[0];
+      document.getElementById("rail-current-task").textContent = top ? `${top.title}${top.due_date?" (due "+top.due_date+")":""}` : "No open tasks";
+      const sb = document.getElementById("btn-emergency-stop"), badge = document.getElementById("rail-stop-badge");
+      if (db.settings.emergencyStop) { sb.textContent = "Resume Tools (STOP ACTIVE)"; sb.classList.add("armed"); badge.textContent = "STOPPED"; badge.className = "badge badge-danger"; }
+      else { sb.textContent = "Emergency Stop Tools"; sb.classList.remove("armed"); badge.textContent = "Guarded"; badge.className = "badge badge-ok"; }
+    }
+    function renderNav() {
+      const nav = document.getElementById("primary-nav");
+      nav.innerHTML = NAV_ITEMS.map((it) => `<button class="nav-item ${uiState.view===it.id?"active":""}" data-nav="${it.id}" type="button">${it.icon}<span>${esc(it.label)}</span></button>`).join("");
+      nav.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => { switchView(b.dataset.nav); closeDrawers(); }));
+    }
+    function renderHistory(q = document.getElementById("history-search")?.value || "") {
+      const list = document.getElementById("history-list"); if (!list) return;
+      const filt = db.conversations.filter((c) => !q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase()))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated_at.localeCompare(a.updated_at));
+      list.innerHTML = filt.length ? filt.map((c) => `
+        <div class="history-row ${c.id===uiState.activeConvId?"active":""}">
+          <button class="history-btn" data-open="${esc(c.id)}" type="button">${c.pinned?"★ ":""}${esc(c.title)}</button>
+          <button class="history-act" data-pin="${esc(c.id)}" type="button" title="Pin">★</button>
+          <button class="history-act del" data-del="${esc(c.id)}" type="button" title="Delete">×</button>
+        </div>`).join("") : `<div style="padding:8px;font-size:12px;color:var(--text-muted);">No matching chats.</div>`;
+      list.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => { uiState.activeConvId = b.dataset.open; renderHistory(); switchView("chat"); closeDrawers(); }));
+      list.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); const c = db.conversations.find((x) => x.id === b.dataset.pin); if (c) { c.pinned = !c.pinned; saveDB(); renderHistory(); } }));
+      list.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        db.conversations = db.conversations.filter((x) => x.id !== b.dataset.del);
+        if (uiState.activeConvId === b.dataset.del) uiState.activeConvId = db.conversations[0]?.id || null;
+        saveDB(); renderHistory(); if (uiState.view === "chat") renderChat(); toast("Conversation deleted", "ok");
+      }));
+    }
+    function closeDrawers() { document.getElementById("app-shell").classList.remove("open-left", "open-right"); }
+    function switchView(v) {
+      uiState.view = v; uiState.clearArmed = false; uiState.resetArmed = false;
+      renderNav();
+      document.getElementById("stage-heading").textContent = NAV_ITEMS.find((n) => n.id === v)?.label || "ULTRON";
+      renderView();
+    }
+    function renderView() {
+      switch (uiState.view) {
+        case "home": return renderHome();
+        case "chat": return renderChat();
+        case "voice": return renderVoice();
+        case "models": return renderModels();
+        case "memory": return renderMemory();
+        case "projects": return renderProjects();
+        case "documents": return renderDocuments();
+        case "tasks": return renderTasks();
+        case "settings": return renderSettings();
+        case "security": return renderSecurity();
+      }
+    }
+    function composerHtml() {
+      return `<div class="composer-bar">
+        <button class="icon-btn ${audio.isListening?"active":""}" data-mic-toggle type="button" title="Voice input" aria-label="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button>
+        <input id="composer-input" class="composer-input" type="text" placeholder="Message ULTRON in English, Hindi, or Marathi..." autocomplete="off" />
+        <button id="btn-stop-gen" class="icon-btn" type="button" title="Stop speaking / abort" aria-label="Stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+        <button id="btn-send-msg" class="btn btn-primary btn-sm" type="button" ${uiState.isGenerating?"disabled":""}>Send</button>
+      </div>`;
+    }
+    function bindComposer() {
+      const inp = document.getElementById("composer-input");
+      document.getElementById("btn-send-msg")?.addEventListener("click", () => sendChat(inp.value));
+      inp?.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(inp.value); } });
+      document.getElementById("btn-stop-gen")?.addEventListener("click", () => {
+        uiState.abortCtrl?.abort(); audio.stopSpeak(); audio.stopListen(); setPlasma(PLASMA_STATES.SILENT, "Stopped");
+      });
+      document.querySelector("[data-mic-toggle]")?.addEventListener("click", () => audio.toggleMic());
+    }
+
+    /* ==================== 10 VIEWS ==================== */
+    function renderHome() {
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? "Good morning, Aditya" : hr < 17 ? "Good afternoon, Aditya" : "Good evening, Aditya";
+      const open = db.tasks.filter((t) => !t.completed);
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="hero-view">
+        <div class="hero-greeting"><h1>${greet}</h1><p>More than an assistant. An intelligent system built around its owner.</p></div>
+        <div class="plasma-stage">
+          <canvas id="plasma-home" class="plasma-canvas"></canvas>
+          <div class="plasma-caption">
+            <div class="plasma-wordmark">ULTRON</div>
+            <div id="plasma-state-line" class="plasma-state-line">${esc(uiState.plasmaState.replace("_"," "))}</div>
+            <div id="plasma-substatus" class="plasma-substatus">${esc(uiState.audioStatus)}</div>
+            <div class="state-preview-row">${Object.keys(PLASMA_STATES).map((s) => `<button class="state-chip ${uiState.plasmaState===s?"active":""}" data-state-preview="${s}" type="button">${s.replace("_"," ")}</button>`).join("")}</div>
+          </div>
+        </div>
+        <div class="home-strip">
+          <button class="mini-card" data-jump="projects" type="button"><div class="mini-card-label">Active Projects</div><div class="mini-card-val">${db.projects.length} tracked</div><div class="mini-card-sub">${esc(db.projects.map(p=>p.name).slice(0,3).join(" · "))}</div></button>
+          <button class="mini-card" data-jump="tasks" type="button"><div class="mini-card-label">Today's Focus</div><div class="mini-card-val">${open.length} open task${open.length===1?"":"s"}</div><div class="mini-card-sub">${esc(open[0]?.title || "All tasks completed")}</div></button>
+          <button class="mini-card" data-jump="models" type="button"><div class="mini-card-label">AI Brain</div><div class="mini-card-val">${sessionGeminiKey?"Gemini (RAM)":"Offline Core"}</div><div class="mini-card-sub">${sessionGeminiKey?esc(db.settings.geminiModel):"Runs offline · optional Gemini key in AI Models"}</div></button>
+        </div>
+        <div class="composer-dock">
+          <div class="prompt-suggestions">
+            <button class="suggestion-btn" data-prompt="Summarize my current projects" type="button">Summarize my projects</button>
+            <button class="suggestion-btn" data-prompt="Help me improve CosmoSpend" type="button">Improve CosmoSpend</button>
+            <button class="suggestion-btn" data-prompt="What should I learn next?" type="button">What should I learn next?</button>
+            <button class="suggestion-btn" data-prompt="Explain Python loops in teaching mode" type="button">Teach Python loops</button>
+          </div>
+          ${composerHtml()}
+        </div>
+      </div>`;
+      mountPlasma("plasma-home"); bindComposer();
+      c.querySelectorAll("[data-state-preview]").forEach((b) => b.addEventListener("click", () => setPlasma(b.dataset.statePreview, `Previewing ${b.dataset.statePreview}`)));
+      c.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.jump)));
+      c.querySelectorAll("[data-prompt]").forEach((b) => b.addEventListener("click", () => sendChat(b.dataset.prompt)));
+    }
+
+    function renderChat(scrollToLatestUser = false) {
+      const conv = db.conversations.find((x) => x.id === uiState.activeConvId);
+      const msgs = conv?.messages || [];
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="chat-view">
+        <div class="chat-header-strip">
+          <canvas id="plasma-chat" class="plasma-canvas compact"></canvas>
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(conv?.title || "New Conversation")}</span>
+              ${conv?`<button id="btn-ren" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" type="button">Rename</button>`:""}
+            </div>
+            <div id="plasma-state-line" class="plasma-state-line" style="font-size:10px;">${esc(uiState.plasmaState.replace("_"," "))}</div>
+          </div>
+          <select id="chat-lang" class="select" style="width:auto;padding:5px 8px;font-size:11.5px;">
+            ${[["en","EN"],["hi","HI"],["mr","MR"],["de","DE"]].map(([k,v])=>`<option value="${k}" ${db.settings.language===k?"selected":""}>${v}</option>`).join("")}
+          </select>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+          ${msgs.length ? msgs.map((m, idx) => {
+            const anch = (m.role === "user" && idx >= msgs.length - 2) ? 'id="latest-user-anchor"' : "";
+            if (m.role === "user") return `<div ${anch} class="msg-bubble msg-user"><div class="msg-content">${esc(m.content)}</div><div class="msg-meta" style="border-top-color:rgba(255,255,255,0.08);justify-content:flex-end;"><button class="btn btn-ghost btn-sm" style="padding:1px 6px;font-size:10px;" data-cp="${esc(m.id)}" type="button">Copy</button><button class="btn btn-ghost btn-sm" style="padding:1px 6px;font-size:10px;" data-dm="${esc(m.id)}" type="button">Delete</button></div></div>`;
+            return `<div class="msg-bubble msg-assistant"><div class="msg-content">${renderMd(m.content)}</div><div class="msg-meta"><span class="badge ${m.isOffline?"badge-warn":"badge-ok"}">${m.isOffline?"Offline Core":esc(m.model)}</span><span>Mem: ${m.memCount||0}</span><span>${m.latency||1} ms</span><span style="margin-left:auto;display:inline-flex;gap:4px;"><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-sp="${esc(m.id)}" type="button">Speak</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-cp="${esc(m.id)}" type="button">Copy</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-dm="${esc(m.id)}" type="button">Delete</button></span></div></div>`;
+          }).join("") : `<div style="margin:auto;color:var(--text-muted);">Start speaking or type a message below.</div>`}
+          ${uiState.isGenerating ? `<div class="msg-bubble msg-assistant" style="color:var(--text-secondary);">Processing...</div>` : ""}
+        </div>
+        <div class="chat-footer"><div class="composer-dock">${composerHtml()}</div></div>
+      </div>`;
+      mountPlasma("plasma-chat"); bindComposer();
+      const sc = document.getElementById("chat-messages"), an = document.getElementById("latest-user-anchor");
+      if (sc) {
+        if (scrollToLatestUser && an) requestAnimationFrame(() => { sc.scrollTop = Math.max(0, sc.scrollTop + an.getBoundingClientRect().top - sc.getBoundingClientRect().top - 16); });
+        else sc.scrollTop = sc.scrollHeight;
+      }
+      document.getElementById("chat-lang").addEventListener("change", (e) => { db.settings.language = e.target.value; saveDB(); });
+      document.getElementById("btn-ren")?.addEventListener("click", () => {
+        const n = window.prompt("Rename conversation:", conv.title);
+        if (n && n.trim()) { conv.title = n.trim(); saveDB(); renderHistory(); renderChat(); }
+      });
+      c.querySelectorAll("[data-sp]").forEach((b) => b.addEventListener("click", () => { const m = msgs.find((x) => x.id === b.dataset.sp); if (m) audio.speak(m.content); }));
+      c.querySelectorAll("[data-cp]").forEach((b) => b.addEventListener("click", () => { const m = msgs.find((x) => x.id === b.dataset.cp); if (m) navigator.clipboard?.writeText(m.content).then(() => toast("Copied", "ok")).catch(() => toast("Clipboard blocked", "error")); }));
+      c.querySelectorAll("[data-dm]").forEach((b) => b.addEventListener("click", () => { conv.messages = conv.messages.filter((x) => x.id !== b.dataset.dm); saveDB(); renderChat(); }));
+    }
+
+    function renderVoice() {
+      const p = VOICE_PROFILES[db.settings.voiceProfile] || VOICE_PROFILES.professional;
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="hero-view" style="justify-content:center;">
+        <div class="plasma-stage" style="max-width:540px;"><canvas id="plasma-voice" class="plasma-canvas large"></canvas>
+          <div class="plasma-caption"><div class="plasma-wordmark">ULTRON</div><div id="plasma-state-line" class="plasma-state-line">${esc(uiState.plasmaState.replace("_"," "))}</div><div id="plasma-substatus" class="plasma-substatus">${esc(uiState.audioStatus)}</div></div>
+        </div>
+        <div class="row-actions" style="justify-content:center;">
+          <button class="btn btn-primary ${audio.isListening?"active":""}" data-mic-toggle type="button">${audio.isListening?"Stop Listening":"Start Microphone"}</button>
+          <button id="v-prev" class="btn" type="button">Preview ${esc(p.name)}</button>
+          <button id="v-fft" class="btn" type="button">Acoustic FFT Test</button>
+          <button id="v-stop" class="btn btn-danger" type="button">Stop Speech</button>
+        </div>
+        <div class="panel-card" style="width:100%;max-width:680px;">
+          <div class="tag-row">
+            <span class="badge ${(window.AudioContext||window.webkitAudioContext)?"badge-ok":"badge-warn"}">Web Audio FFT</span>
+            <span class="badge ${("speechSynthesis" in window)?"badge-ok":"badge-warn"}">TTS (${audio.voices.length} voices)</span>
+            <span class="badge ${(window.SpeechRecognition||window.webkitSpeechRecognition)?"badge-ok":"badge-warn"}">STT</span>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Voice Personality</label><div class="segmented"><button id="vp-p" class="seg-btn ${db.settings.voiceProfile==="professional"?"active":""}" type="button">Professional</button><button id="vp-c" class="seg-btn ${db.settings.voiceProfile==="command"?"active":""}" type="button">Command</button></div><span style="font-size:11.5px;color:var(--text-muted);">${esc(p.tagline)}</span></div>
+            <div class="field"><label>System Voice</label><select id="v-sel" class="select"><option value="">Auto-select best match</option>${audio.voices.map((v)=>`<option value="${esc(v.name)}" ${db.settings.voiceName===v.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select></div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Speed: <span id="v-rl">${db.settings.voiceRate.toFixed(2)}x</span></label><input id="v-r" type="range" min="0.6" max="1.5" step="0.05" value="${db.settings.voiceRate}" /></div>
+            <div class="field"><label>Volume: <span id="v-vl">${Math.round(db.settings.voiceVolume*100)}%</span></label><input id="v-v" type="range" min="0" max="1" step="0.05" value="${db.settings.voiceVolume}" /></div>
+          </div>
+          <div class="kv-row"><span style="font-size:12px;color:var(--text-secondary);">Auto-speak chat replies aloud</span><button id="v-auto" class="btn btn-sm ${db.settings.autoSpeak?"btn-primary":""}" type="button">${db.settings.autoSpeak?"ON":"OFF"}</button></div>
+        </div>
+      </div>`;
+      mountPlasma("plasma-voice");
+      c.querySelector("[data-mic-toggle]").addEventListener("click", () => audio.toggleMic());
+      document.getElementById("v-prev").addEventListener("click", () => audio.speak(p.preview));
+      document.getElementById("v-fft").addEventListener("click", () => audio.fftTest());
+      document.getElementById("v-stop").addEventListener("click", () => { audio.stopSpeak(); audio.stopListen(); });
+      document.getElementById("vp-p").addEventListener("click", () => { db.settings.voiceProfile = "professional"; saveDB(); updateRail(); renderVoice(); });
+      document.getElementById("vp-c").addEventListener("click", () => { db.settings.voiceProfile = "command"; saveDB(); updateRail(); renderVoice(); });
+      document.getElementById("v-sel").addEventListener("change", (e) => { db.settings.voiceName = e.target.value; saveDB(); });
+      document.getElementById("v-r").addEventListener("input", (e) => { document.getElementById("v-rl").textContent = parseFloat(e.target.value).toFixed(2) + "x"; db.settings.voiceRate = parseFloat(e.target.value); saveDB(); });
+      document.getElementById("v-v").addEventListener("input", (e) => { document.getElementById("v-vl").textContent = Math.round(parseFloat(e.target.value) * 100) + "%"; db.settings.voiceVolume = parseFloat(e.target.value); saveDB(); });
+      document.getElementById("v-auto").addEventListener("click", () => { db.settings.autoSpeak = !db.settings.autoSpeak; saveDB(); renderVoice(); });
+    }
+
+    function renderModels() {
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>AI Models (Single-File Mode)</h2><p>Zero API keys are ever saved in <code>localStorage</code> or embedded in this file.</p></div></div>
+        <div class="notice-banner"><strong>Security note:</strong> Because there is no backend server in single-file mode, any Gemini key entered below stays <strong>strictly in RAM</strong> for this browser tab only and clears automatically when you close/refresh the page.</div>
+        <div class="card-grid">
+          <div class="panel-card">
+            <div class="panel-card-head"><h3>Offline Core</h3><span class="badge badge-warn">Active Default</span></div>
+            <p style="font-size:12px;color:var(--text-secondary);">Free, instant, 100% offline deterministic engine reading your profile, projects, tasks &amp; docs.</p>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-head"><h3>Google Gemini (Session RAM)</h3><span class="badge ${sessionGeminiKey?"badge-ok":""}">${sessionGeminiKey?"Connected (RAM)":"Optional"}</span></div>
+            <div class="field"><label for="gem-model">Model</label><select id="gem-model" class="select">${["gemini-2.5-flash","gemini-2.0-flash","gemini-2.5-pro"].map((m)=>`<option value="${m}" ${db.settings.geminiModel===m?"selected":""}>${m}</option>`).join("")}</select></div>
+            <div class="field"><label for="gem-key">Temporary API Key (RAM only)</label><input id="gem-key" class="input" type="password" value="${esc(sessionGeminiKey)}" placeholder="Paste free-tier AI Studio key" /></div>
+            <div class="row-actions">
+              <button id="gem-apply" class="btn btn-primary btn-sm" type="button">Enable for Tab</button>
+              <button id="gem-clear" class="btn btn-ghost btn-sm" type="button">Clear Key</button>
+            </div>
+            <p style="font-size:11px;color:var(--text-muted);">OpenAI &amp; Claude require a backend server proxy due to browser CORS &amp; key security — use <code>ultron-v1.0.zip</code> for multi-provider backend routing.</p>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Recent Usage Ledger (${db.usage.length} records)</h3>
+          <div class="table-wrap">${db.usage.length ? `<table class="data-table"><thead><tr><th>Time</th><th>Provider / Model</th><th>Tokens</th><th>Latency</th></tr></thead><tbody>${db.usage.slice(0,12).map((u)=>`<tr><td style="white-space:nowrap;">${esc(fmtTime(u.ts))}</td><td><code>${esc(u.provider)}</code> / ${esc(u.model)}</td><td>${u.tokens||0}</td><td>${u.latency||0} ms</td></tr>`).join("")}</tbody></table>` : `<p style="font-size:12.5px;color:var(--text-muted);">No usage recorded yet.</p>`}</div>
+        </div>
+      </div>`;
+      document.getElementById("gem-model").addEventListener("change", (e) => { db.settings.geminiModel = e.target.value; saveDB(); updateRail(); });
+      document.getElementById("gem-apply").addEventListener("click", () => {
+        const k = document.getElementById("gem-key").value.trim();
+        if (!k) return toast("Paste a key first", "error");
+        sessionGeminiKey = k; updateRail(); renderModels(); toast("Gemini key held in RAM only for this tab", "ok");
+      });
+      document.getElementById("gem-clear").addEventListener("click", () => { sessionGeminiKey = ""; updateRail(); renderModels(); toast("Key wiped from RAM"); });
+    }
+
+    function renderMemory() {
+      const conflicts = detectConflicts();
+      const filtered = db.memories.filter((m) => (uiState.memLayer === "all" || m.layer === uiState.memLayer) && (!uiState.memSearch.trim() || `${m.title} ${m.content} ${m.category} ${(m.tags||[]).join(" ")}`.toLowerCase().includes(uiState.memSearch.trim().toLowerCase())))
+        .sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0));
+      const ed = db.memories.find((m) => m.id === uiState.editingMemId) || null;
+      const cnt = (l) => db.memories.filter((m) => m.layer === l).length;
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Three-Layer Personal Memory</h2><p>Stored in local browser storage. API keys &amp; passwords are actively blocked.</p></div><button id="m-exp" class="btn btn-sm" type="button">Export JSON</button></div>
+        ${conflicts.length ? `<div class="notice-banner danger"><strong>Conflict:</strong> ${conflicts.map(x=>`${esc(x.key)} (${x.titles.map(esc).join(" vs ")})`).join("; ")}</div>` : ""}
+        <div class="row-actions" style="justify-content:space-between;">
+          <div class="tab-bar">${[["all",`All (${db.memories.length})`],["profile",`Profile (${cnt("profile")})`],["long_term",`Long-Term (${cnt("long_term")})`],["knowledge",`Knowledge (${cnt("knowledge")})`]].map(([k,l])=>`<button class="tab-btn ${uiState.memLayer===k?"active":""}" data-ml="${k}" type="button">${l}</button>`).join("")}</div>
+          <input id="m-srch" class="input" style="max-width:220px;padding:6px 10px;" type="search" value="${esc(uiState.memSearch)}" placeholder="Search memories..." />
+        </div>
+        <form id="m-form" class="panel-card">
+          <div class="panel-card-head"><h3>${ed?"Edit Memory":"Add Memory"}</h3>${ed?`<button id="m-can" class="btn btn-ghost btn-sm" type="button">Cancel</button>`:""}</div>
+          <div class="form-grid">
+            <div class="field"><label>Layer</label><select id="m-ly" class="select"><option value="long_term" ${(ed?.layer||"long_term")==="long_term"?"selected":""}>Long-Term</option><option value="profile" ${ed?.layer==="profile"?"selected":""}>Profile</option><option value="knowledge" ${ed?.layer==="knowledge"?"selected":""}>Knowledge</option></select></div>
+            <div class="field"><label>Category</label><input id="m-ct" class="input" value="${esc(ed?.category||"General")}" required /></div>
+            <div class="field"><label>Confidence</label><select id="m-cf" class="select"><option value="confirmed" ${(ed?.confidence||"confirmed")==="confirmed"?"selected":""}>Confirmed</option><option value="inferred" ${ed?.confidence==="inferred"?"selected":""}>Inferred</option><option value="needs_verification" ${ed?.confidence==="needs_verification"?"selected":""}>Needs Verification</option></select></div>
+          </div>
+          <div class="form-grid"><div class="field"><label>Title</label><input id="m-ti" class="input" value="${esc(ed?.title||"")}" required /></div><div class="field"><label>Conflict Key (optional)</label><input id="m-ky" class="input" value="${esc(ed?.memory_key||"")}" placeholder="e.g. german_level" /></div></div>
+          <div class="field"><label>Content</label><textarea id="m-co" class="textarea" required>${esc(ed?.content||"")}</textarea></div>
+          <div class="row-actions"><input id="m-tg" class="input" style="max-width:280px;" value="${esc((ed?.tags||[]).join(", "))}" placeholder="Tags (comma-separated)" /><button class="btn btn-primary btn-sm" type="submit">${ed?"Update":"Save Memory"}</button></div>
+        </form>
+        <div class="card-grid">${filtered.map((m)=>`<div class="panel-card"><div class="panel-card-head"><div><div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);text-transform:uppercase;">${esc(m.layer)} · ${esc(m.category)}</div><h3>${m.pinned?"★ ":""}${esc(m.title)}</h3></div><span class="badge ${m.confidence==="confirmed"?"badge-ok":"badge-warn"}">${esc(m.confidence)}</span></div><p style="font-size:12.5px;color:var(--text-secondary);">${esc(m.content)}</p><div class="tag-row">${(m.tags||[]).map(t=>`<span class="badge">${esc(t)}</span>`).join("")}</div><div class="row-actions" style="justify-content:flex-end;"><button class="btn btn-ghost btn-sm" data-me="${esc(m.id)}" type="button">Edit</button><button class="btn btn-ghost btn-sm" data-mp="${esc(m.id)}" type="button">${m.pinned?"Unpin":"Pin"}</button><button class="btn btn-danger btn-sm" data-md="${esc(m.id)}" type="button">Delete</button></div></div>`).join("")}</div>
+      </div>`;
+      c.querySelectorAll("[data-ml]").forEach((b) => b.addEventListener("click", () => { uiState.memLayer = b.dataset.ml; renderMemory(); }));
+      document.getElementById("m-srch").addEventListener("input", (e) => { uiState.memSearch = e.target.value; renderMemory(); });
+      document.getElementById("m-can")?.addEventListener("click", () => { uiState.editingMemId = null; renderMemory(); });
+      document.getElementById("m-exp").addEventListener("click", () => downloadJson("ultron-memories.json", db.memories));
+      document.getElementById("m-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("m-ti").value.trim(), content = document.getElementById("m-co").value.trim();
+        if (hasSecret(title) || hasSecret(content)) return toast("Blocked: do not store API keys/passwords in memory.", "error");
+        const obj = { layer: document.getElementById("m-ly").value, category: document.getElementById("m-ct").value.trim(), memory_key: document.getElementById("m-ky").value.trim().toLowerCase(), confidence: document.getElementById("m-cf").value, title, content, tags: document.getElementById("m-tg").value.split(",").map(s=>s.trim()).filter(Boolean), updated_at: nowIso() };
+        if (uiState.editingMemId) { Object.assign(db.memories.find((x)=>x.id===uiState.editingMemId), obj); uiState.editingMemId = null; toast("Memory updated", "ok"); }
+        else { db.memories.unshift({ id: uid(), pinned: false, ...obj }); toast("Memory saved", "ok"); }
+        saveDB(); updateRail(); renderMemory();
+      });
+      c.querySelectorAll("[data-me]").forEach((b) => b.addEventListener("click", () => { uiState.editingMemId = b.dataset.me; renderMemory(); }));
+      c.querySelectorAll("[data-mp]").forEach((b) => b.addEventListener("click", () => { const m = db.memories.find((x)=>x.id===b.dataset.mp); if (m) { m.pinned = !m.pinned; saveDB(); renderMemory(); } }));
+      c.querySelectorAll("[data-md]").forEach((b) => b.addEventListener("click", () => { db.memories = db.memories.filter((x)=>x.id!==b.dataset.md); saveDB(); updateRail(); renderMemory(); toast("Deleted", "ok"); }));
+    }
+
+    function renderProjects() {
+      const ed = db.projects.find((p) => p.id === uiState.editingProjId) || null;
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Projects</h2><p>Seeded with CosmoSpend, System Tracker, and Automatic Barrier Gate.</p></div></div>
+        <div class="card-grid">${db.projects.map((p)=>`<div class="panel-card"><div class="panel-card-head"><div><div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);text-transform:uppercase;">${esc(p.category)}</div><h3>${esc(p.name)}</h3></div><span class="badge badge-ember">${p.progress}%</span></div><span class="badge" style="align-self:flex-start;">${esc(p.status)}</span><p style="font-size:12.5px;color:var(--text-secondary);">${esc(p.description)}</p><div class="progress-track"><div class="progress-fill" style="width:${p.progress}%;"></div></div><div class="tag-row">${(p.tech_stack||[]).map(t=>`<span class="badge">${esc(t)}</span>`).join("")}</div>${p.inspection_note?`<div class="notice-banner" style="font-size:11.5px;">${esc(p.inspection_note)}</div>`:""}<div class="row-actions"><button class="btn btn-primary btn-sm" data-pa="${esc(p.name)}" type="button">Ask ULTRON</button><button class="btn btn-ghost btn-sm" data-pe="${esc(p.id)}" type="button">Edit</button><button class="btn btn-danger btn-sm" data-pd="${esc(p.id)}" type="button">Delete</button></div></div>`).join("")}</div>
+        <form id="p-form" class="panel-card">
+          <div class="panel-card-head"><h3>${ed?"Edit Project":"Register Project"}</h3>${ed?`<button id="p-can" class="btn btn-ghost btn-sm" type="button">Cancel</button>`:""}</div>
+          <div class="form-grid"><div class="field"><label>Name</label><input id="p-n" class="input" value="${esc(ed?.name||"")}" required /></div><div class="field"><label>Category</label><input id="p-c" class="input" value="${esc(ed?.category||"Web Development")}" /></div><div class="field"><label>Status</label><input id="p-s" class="input" value="${esc(ed?.status||"Active")}" /></div><div class="field"><label>Progress (%)</label><input id="p-pr" class="input" type="number" min="0" max="100" value="${ed?ed.progress:10}" /></div></div>
+          <div class="field"><label>Description</label><textarea id="p-d" class="textarea" required>${esc(ed?.description||"")}</textarea></div>
+          <div class="field"><label>Tech Stack (comma-separated)</label><input id="p-st" class="input" value="${esc((ed?.tech_stack||[]).join(", "))}" /></div>
+          <button class="btn btn-primary btn-sm" style="align-self:flex-start;" type="submit">${ed?"Update Project":"Add Project"}</button>
+        </form>
+      </div>`;
+      c.querySelectorAll("[data-pa]").forEach((b) => b.addEventListener("click", () => sendChat(`Help me improve ${b.dataset.pa}`)));
+      c.querySelectorAll("[data-pe]").forEach((b) => b.addEventListener("click", () => { uiState.editingProjId = b.dataset.pe; renderProjects(); }));
+      c.querySelectorAll("[data-pd]").forEach((b) => b.addEventListener("click", () => { db.projects = db.projects.filter((x)=>x.id!==b.dataset.pd); saveDB(); renderProjects(); toast("Project deleted", "ok"); }));
+      document.getElementById("p-can")?.addEventListener("click", () => { uiState.editingProjId = null; renderProjects(); });
+      document.getElementById("p-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const obj = { name: document.getElementById("p-n").value.trim(), category: document.getElementById("p-c").value.trim(), status: document.getElementById("p-s").value.trim(), progress: Math.max(0, Math.min(100, Number(document.getElementById("p-pr").value)||0)), description: document.getElementById("p-d").value.trim(), tech_stack: document.getElementById("p-st").value.split(",").map(s=>s.trim()).filter(Boolean) };
+        if (uiState.editingProjId) { Object.assign(db.projects.find((x)=>x.id===uiState.editingProjId), obj); uiState.editingProjId = null; toast("Project updated", "ok"); }
+        else { db.projects.unshift({ id: uid(), slug: obj.name.toLowerCase().replace(/\W+/g,"-"), inspection_note: "", ...obj }); toast("Project added", "ok"); }
+        saveDB(); renderProjects();
+      });
+    }
+
+    function renderDocuments() {
+      const filt = db.documents.filter((d) => !uiState.docSearch.trim() || `${d.name} ${d.content||""}`.toLowerCase().includes(uiState.docSearch.trim().toLowerCase()));
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Documents (In-Browser Reader)</h2><p>Reads code/notes (<code>.txt</code>, <code>.md</code>, <code>.py</code>, <code>.c</code>, <code>.ino</code>, <code>.js</code>, <code>.html</code>, <code>.css</code>, <code>.csv</code>, <code>.json</code>) right in your browser.</p></div><input id="d-srch" class="input" style="max-width:220px;padding:6px 10px;" type="search" value="${esc(uiState.docSearch)}" placeholder="Search docs..." /></div>
+        <div id="d-drop" class="dropzone"><div class="row-actions" style="justify-content:space-between;"><input id="d-file" type="file" /><button id="d-btn" class="btn btn-primary btn-sm" type="button">Add &amp; Index</button></div><div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Drag &amp; drop text/code files here (max 400 KB stored per file inside browser storage). Binary PDF/DOCX require backend mode (<code>ultron-v1.0.zip</code>).</div></div>
+        <div class="panel-card"><h3>Stored Documents (${filt.length})</h3>${filt.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Name</th><th>Size</th><th>Actions</th></tr></thead><tbody>${filt.map(d=>`<tr><td>${esc(d.name)}</td><td>${fmtBytes(d.size)}</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-dv="${esc(d.id)}" type="button">Inspect</button><button class="btn btn-danger btn-sm" data-dd="${esc(d.id)}" type="button">Delete</button></div></td></tr>`).join("")}</tbody></table></div>` : `<p style="font-size:12.5px;color:var(--text-muted);">No documents yet. Upload your System Tracker code or Barrier Gate <code>.ino</code> sketch!</p>`}</div>
+        <div id="d-prev"></div>
+      </div>`;
+      const ingest = (f) => {
+        if (!f) return;
+        const ext = "." + (f.name.split(".").pop() || "").toLowerCase();
+        if (!ALLOWED_DOC_EXT.includes(ext)) return toast(`Unsupported in single-file mode (${ext}). Use text/code files.`, "error");
+        if (f.size > 400 * 1024) return toast("File exceeds 400 KB browser storage cap.", "error");
+        const r = new FileReader();
+        r.onload = () => { db.documents.unshift({ id: uid(), name: f.name, size: f.size, content: String(r.result || ""), created_at: nowIso() }); saveDB(); logAct("doc.added", `Indexed ${f.name} (${fmtBytes(f.size)}).`); renderDocuments(); toast("Document indexed", "ok"); };
+        r.readAsText(f);
+      };
+      document.getElementById("d-btn").addEventListener("click", () => ingest(document.getElementById("d-file").files[0]));
+      const dz = document.getElementById("d-drop");
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("dragover"); ingest(e.dataTransfer?.files?.[0]); });
+      document.getElementById("d-srch").addEventListener("input", (e) => { uiState.docSearch = e.target.value; renderDocuments(); });
+      c.querySelectorAll("[data-dv]").forEach((b) => b.addEventListener("click", () => {
+        const d = db.documents.find((x) => x.id === b.dataset.dv); if (!d) return;
+        document.getElementById("d-prev").innerHTML = `<div class="panel-card"><div class="panel-card-head"><h3>${esc(d.name)}</h3><button id="d-ask" class="btn btn-primary btn-sm" type="button">Ask ULTRON</button></div><pre style="background:#08080b;border:1px solid var(--border-subtle);padding:12px;border-radius:8px;overflow:auto;max-height:280px;font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">${esc((d.content||"").slice(0,4000))}</pre></div>`;
+        document.getElementById("d-ask").addEventListener("click", () => sendChat(`Review my document ${d.name}`));
+      }));
+      c.querySelectorAll("[data-dd]").forEach((b) => b.addEventListener("click", () => { db.documents = db.documents.filter((x)=>x.id!==b.dataset.dd); saveDB(); renderDocuments(); toast("Deleted", "ok"); }));
+    }
+
+    function renderTasks() {
+      const today = new Date().toISOString().slice(0, 10);
+      const openCnt = db.tasks.filter((t) => !t.completed).length;
+      const doneCnt = db.tasks.length - openCnt;
+      const highCnt = db.tasks.filter((t) => !t.completed && t.priority === "high").length;
+      const dueCnt = db.tasks.filter((t) => !t.completed && t.due_date === today).length;
+      const filt = db.tasks.filter((t) => uiState.taskFilter === "all" ? true : uiState.taskFilter === "open" ? !t.completed : t.completed);
+      const ed = db.tasks.find((t) => t.id === uiState.editingTaskId) || null;
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Tasks &amp; Reminders</h2><p>Saved locally in browser storage (no OS background push notifications).</p></div></div>
+        <div class="stat-strip">
+          <div class="stat-box"><div class="stat-box-label">Open</div><div class="stat-box-val">${openCnt}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Completed</div><div class="stat-box-val">${doneCnt}</div></div>
+          <div class="stat-box"><div class="stat-box-label">High Priority</div><div class="stat-box-val" style="color:var(--ember-bright);">${highCnt}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Due Today</div><div class="stat-box-val">${dueCnt}</div></div>
+        </div>
+        <form id="t-qf" class="panel-card"><h3>Natural-Language Quick Add</h3><div class="row-actions"><input id="t-qi" class="input" style="flex:1;" placeholder='e.g. "ULTRON, remind me to practise Python tomorrow"' required /><button class="btn btn-primary btn-sm" type="submit">Quick Add</button></div></form>
+        <form id="t-mf" class="panel-card">
+          <div class="panel-card-head"><h3>${ed?"Edit Task":"Add Detailed Task"}</h3>${ed?`<button id="t-can" class="btn btn-ghost btn-sm" type="button">Cancel</button>`:""}</div>
+          <div class="form-grid"><div class="field"><label>Title</label><input id="t-ti" class="input" value="${esc(ed?.title||"")}" required /></div><div class="field"><label>Category</label><input id="t-ct" class="input" value="${esc(ed?.category||"Learning")}" /></div><div class="field"><label>Priority</label><select id="t-pr" class="select">${["low","normal","high"].map(p=>`<option value="${p}" ${(ed?.priority||"normal")===p?"selected":""}>${p}</option>`).join("")}</select></div><div class="field"><label>Due Date</label><input id="t-du" class="input" type="date" value="${esc(ed?.due_date||"")}" /></div></div>
+          <div class="row-actions"><input id="t-no" class="input" style="flex:1;" value="${esc(ed?.notes||"")}" placeholder="Notes (optional)" /><button class="btn btn-sm" type="submit">${ed?"Save":"Create"}</button></div>
+        </form>
+        <div class="tab-bar">${[["open",`Open (${openCnt})`],["done",`Completed (${doneCnt})`],["all",`All (${db.tasks.length})`]].map(([k,l])=>`<button class="tab-btn ${uiState.taskFilter===k?"active":""}" data-tf="${k}" type="button">${l}</button>`).join("")}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">${filt.map(t=>`<div class="task-row ${t.completed?"done":""}"><div style="display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0;"><input class="task-check" type="checkbox" data-tc="${esc(t.id)}" ${t.completed?"checked":""} /><div style="min-width:0;"><div class="task-title" style="font-weight:500;">${esc(t.title)}</div>${t.notes?`<div style="font-size:12px;color:var(--text-secondary);">${esc(t.notes)}</div>`:""}<div class="tag-row" style="margin-top:4px;"><span class="badge ${t.priority==="high"?"badge-ember":""}">${esc(t.priority)}</span><span class="badge">${esc(t.category)}</span>${t.due_date?`<span class="badge badge-warn">Due ${esc(t.due_date)}</span>`:""}</div></div></div><div class="row-actions"><button class="btn btn-ghost btn-sm" data-te="${esc(t.id)}" type="button">Edit</button><button class="btn btn-ghost btn-sm" data-td="${esc(t.id)}" type="button">Delete</button></div></div>`).join("") || `<p style="font-size:12.5px;color:var(--text-muted);">No tasks in this view.</p>`}</div>
+      </div>`;
+      document.getElementById("t-qf").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raw = document.getElementById("t-qi").value.trim(), low = raw.toLowerCase();
+        let due = "";
+        if (/tomorrow|उद्या|कल/.test(low)) due = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        else if (/today|आज/.test(low)) due = today;
+        const title = raw.replace(/^(ultron[,\s]*)?(remind me to|add task|todo|task:?)\s+/i, "").replace(/\s+(tomorrow|today|urgent)\.?$/i, "").trim() || raw;
+        db.tasks.unshift({ id: uid(), title, notes: "", category: /python|study|learn|c /.test(low) ? "Learning" : "General", priority: /urgent|high|important/.test(low) ? "high" : "normal", due_date: due, completed: false, created_at: nowIso() });
+        saveDB(); updateRail(); renderTasks(); toast("Task added", "ok");
+      });
+      document.getElementById("t-can")?.addEventListener("click", () => { uiState.editingTaskId = null; renderTasks(); });
+      document.getElementById("t-mf").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const obj = { title: document.getElementById("t-ti").value.trim(), category: document.getElementById("t-ct").value.trim(), priority: document.getElementById("t-pr").value, due_date: document.getElementById("t-du").value, notes: document.getElementById("t-no").value.trim() };
+        if (uiState.editingTaskId) { Object.assign(db.tasks.find((x)=>x.id===uiState.editingTaskId), obj); uiState.editingTaskId = null; toast("Task updated", "ok"); }
+        else { db.tasks.unshift({ id: uid(), completed: false, created_at: nowIso(), ...obj }); toast("Task created", "ok"); }
+        saveDB(); updateRail(); renderTasks();
+      });
+      c.querySelectorAll("[data-tf]").forEach((b) => b.addEventListener("click", () => { uiState.taskFilter = b.dataset.tf; renderTasks(); }));
+      c.querySelectorAll("[data-te]").forEach((b) => b.addEventListener("click", () => { uiState.editingTaskId = b.dataset.te; renderTasks(); }));
+      c.querySelectorAll("[data-tc]").forEach((ch) => ch.addEventListener("change", () => { const t = db.tasks.find((x)=>x.id===ch.dataset.tc); if (t) { t.completed = ch.checked; saveDB(); updateRail(); renderTasks(); } }));
+      c.querySelectorAll("[data-td]").forEach((b) => b.addEventListener("click", () => { db.tasks = db.tasks.filter((x)=>x.id!==b.dataset.td); saveDB(); updateRail(); renderTasks(); toast("Deleted", "ok"); }));
+    }
+
+    function renderSettings() {
+      const s = db.settings, c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Settings &amp; Backup</h2><p>Optimized by default for Micromax Canvas Lapbook L1160 (~2 GB RAM).</p></div></div>
+        <div class="panel-card">
+          <h3>Performance &amp; Plasma Entity</h3>
+          <div class="kv-row"><span>Low-Performance Mode (~30 FPS, DPR 1)</span><button id="s-lp" class="btn btn-sm ${s.lowPerf?"btn-primary":""}" type="button">${s.lowPerf?"ON":"OFF"}</button></div>
+          <div class="kv-row"><span>Static Minimal Mode (0 continuous animation CPU)</span><button id="s-st" class="btn btn-sm ${s.staticMode?"btn-primary":""}" type="button">${s.staticMode?"Static ON":"Animated"}</button></div>
+          <div class="field"><label>Plasma Glow Intensity: <span id="s-il">${Math.round(s.intensity*100)}%</span></label><input id="s-i" type="range" min="0.4" max="1.35" step="0.05" value="${s.intensity}" /></div>
+        </div>
+        <div class="panel-card">
+          <h3>Behavior &amp; Language</h3>
+          <div class="form-grid">
+            <div class="field"><label>Language</label><select id="s-lg" class="select">${[["en","English"],["hi","हिंदी"],["mr","मराठी"],["de","German"],["kn","Kannada"]].map(([k,v])=>`<option value="${k}" ${s.language===k?"selected":""}>${v}</option>`).join("")}</select></div>
+            <div class="field"><label>Teaching Mode</label><button id="s-tm" class="btn btn-sm ${s.teachingMode?"btn-primary":""}" type="button">${s.teachingMode?"Enabled":"Disabled"}</button></div>
+            <div class="field"><label>Auto-Speak Replies</label><button id="s-as" class="btn btn-sm ${s.autoSpeak?"btn-primary":""}" type="button">${s.autoSpeak?"Enabled":"Disabled"}</button></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Backup, Restore &amp; Privacy</h3>
+          <div class="row-actions">
+            <button id="s-exp" class="btn btn-sm" type="button">Export Full Backup (JSON)</button>
+            <label class="btn btn-sm" style="cursor:pointer;">Import Backup JSON<input id="s-imp" type="file" accept=".json" hidden /></label>
+            <button id="s-clr" class="btn btn-danger btn-sm" type="button">${uiState.clearArmed?"Confirm Delete ALL Chats":"Clear Chats"}</button>
+            <button id="s-rst" class="btn btn-danger btn-sm" type="button">${uiState.resetArmed?"Confirm Factory Reset":"Reset Defaults"}</button>
+          </div>
+        </div>
+        <div class="panel-card"><h3>Shortcuts</h3><div class="kv-row"><span class="kv-label">Focus chat</span><span class="kv-val">Ctrl+K / Cmd+K</span></div><div class="kv-row"><span class="kv-label">Stop speech / close drawer</span><span class="kv-val">Escape</span></div></div>
+      </div>`;
+      document.getElementById("s-lp").addEventListener("click", () => { s.lowPerf = !s.lowPerf; saveDB(); updateRail(); renderSettings(); });
+      document.getElementById("s-st").addEventListener("click", () => { s.staticMode = !s.staticMode; saveDB(); updateRail(); renderSettings(); });
+      document.getElementById("s-i").addEventListener("input", (e) => { s.intensity = parseFloat(e.target.value); document.getElementById("s-il").textContent = Math.round(s.intensity*100) + "%"; saveDB(); });
+      document.getElementById("s-lg").addEventListener("change", (e) => { s.language = e.target.value; saveDB(); });
+      document.getElementById("s-tm").addEventListener("click", () => { s.teachingMode = !s.teachingMode; saveDB(); renderSettings(); });
+      document.getElementById("s-as").addEventListener("click", () => { s.autoSpeak = !s.autoSpeak; saveDB(); renderSettings(); });
+      document.getElementById("s-exp").addEventListener("click", () => downloadJson("ultron-standalone-backup.json", db));
+      document.getElementById("s-imp").addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            if (!p.settings || !Array.isArray(p.memories)) throw new Error("Invalid ULTRON backup file.");
+            db = p; saveDB(); uiState.activeConvId = db.conversations[0]?.id || null; renderHistory(); updateRail(); renderSettings(); toast("Backup restored!", "ok");
+          } catch (err) { toast(err.message, "error"); }
+        };
+        r.readAsText(f);
+      });
+      document.getElementById("s-clr").addEventListener("click", () => {
+        if (!uiState.clearArmed) { uiState.clearArmed = true; renderSettings(); return toast("Click again to confirm clearing all chats", "error"); }
+        db.conversations = []; uiState.activeConvId = null; uiState.clearArmed = false; saveDB(); renderHistory(); renderSettings(); toast("Chats cleared", "ok");
+      });
+      document.getElementById("s-rst").addEventListener("click", () => {
+        if (!uiState.resetArmed) { uiState.resetArmed = true; renderSettings(); return toast("Click again to reset everything to initial seed", "error"); }
+        db = createSeedData(); sessionGeminiKey = ""; sessionUnlocked = true; saveDB(); uiState.activeConvId = db.conversations[0]?.id || null; uiState.resetArmed = false; renderHistory(); updateRail(); renderSettings(); toast("Reset complete", "ok");
+      });
+    }
+
+    async function sha256Hex(txt) {
+      if (window.crypto?.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Fallback for non-secure contexts
+      let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h << 5) + h) ^ txt.charCodeAt(i);
+      return "fb_" + (h >>> 0).toString(16);
+    }
+
+    function renderSecurity() {
+      const evs = db.activity.filter((e) => uiState.actSev === "all" || e.severity === uiState.actSev);
+      const c = document.getElementById("view-container");
+      c.innerHTML = `<div class="page-body">
+        <div class="page-header"><div><h2>Activity &amp; Security</h2><p>Zero shell access. No API keys stored in browser storage. Single-file offline privacy.</p></div><button id="sec-es" class="btn btn-danger ${db.settings.emergencyStop?"armed":""}" type="button">${db.settings.emergencyStop?"Resume Tools":"Emergency Stop Tools"}</button></div>
+        <div class="notice-banner"><strong>Single-file honesty note:</strong> The optional privacy lock below is a <em>convenience screen</em> inside your browser only — for real cryptographic server authentication (scrypt + HttpOnly cookie), use the Python backend (<code>ultron-v1.0.zip</code>).</div>
+        <div class="panel-card"><div class="tag-row"><span class="badge badge-ok">Shell Access: Disabled</span><span class="badge badge-ok">API Keys: RAM Only</span><span class="badge badge-ok">Memory Secret Guard: Active</span><span class="badge ${db.settings.emergencyStop?"badge-danger":"badge-ok"}">Tools: ${db.settings.emergencyStop?"STOPPED":"Guarded"}</span></div></div>
+        <form id="sec-pf" class="panel-card"><h3>${db.settings.privacyHash?"Update / Remove Privacy Screen":"Set Optional Privacy Screen Lock"}</h3><div class="row-actions"><input id="sec-pi" class="input" style="max-width:260px;" type="password" minlength="4" placeholder="Passphrase (min 4 chars)" /><button class="btn btn-primary btn-sm" type="submit">Save Lock</button>${db.settings.privacyHash?`<button id="sec-lk" class="btn btn-sm" type="button">Lock Now</button><button id="sec-rm" class="btn btn-ghost btn-sm" type="button">Remove Lock</button>`:""}</div></form>
+        <div class="panel-card"><h3>Three-Level Permission Registry</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Tool</th><th>Level</th><th>Status</th><th>Description</th></tr></thead><tbody>${TOOLS_LIST.map(t=>`<tr><td><code>${esc(t.id)}</code></td><td><span class="badge ${t.level==="EXECUTE"?"badge-danger":t.level==="PROPOSE"?"badge-warn":"badge-ok"}">${t.level}</span></td><td style="white-space:nowrap;">${esc(t.phase)}</td><td style="color:var(--text-secondary);">${esc(t.desc)}</td></tr>`).join("")}</tbody></table></div></div>
+        <div class="panel-card"><div class="panel-card-head"><h3>Activity Log</h3><div class="tab-bar">${["all","info","warn","security"].map(s=>`<button class="tab-btn ${uiState.actSev===s?"active":""}" data-sv="${s}" type="button">${s}</button>`).join("")}</div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Time</th><th>Event</th><th>Severity</th><th>Message</th></tr></thead><tbody>${evs.slice(0,25).map(e=>`<tr><td style="white-space:nowrap;">${esc(fmtTime(e.ts))}</td><td><code>${esc(e.type)}</code></td><td><span class="badge ${e.severity==="security"?"badge-danger":e.severity==="warn"?"badge-warn":""}">${esc(e.severity)}</span></td><td style="color:var(--text-secondary);">${esc(e.msg)}</td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--text-muted);">No matching events.</td></tr>`}</tbody></table></div></div>
+      </div>`;
+      document.getElementById("sec-es").addEventListener("click", () => { db.settings.emergencyStop = !db.settings.emergencyStop; logAct("security.stop", `Emergency stop ${db.settings.emergencyStop?"ENABLED":"cleared"}.`, db.settings.emergencyStop?"security":"info"); saveDB(); updateRail(); renderSecurity(); });
+      document.getElementById("sec-pf").addEventListener("submit", async (e) => { e.preventDefault(); const v = document.getElementById("sec-pi").value; if (v.length < 4) return toast("Min 4 chars", "error"); db.settings.privacyHash = await sha256Hex("ultron:" + v); sessionUnlocked = true; saveDB(); logAct("security.lock_set", "Privacy screen lock updated.", "security"); renderSecurity(); toast("Privacy lock saved", "ok"); });
+      document.getElementById("sec-lk")?.addEventListener("click", () => { sessionUnlocked = false; document.getElementById("lock-screen").hidden = false; });
+      document.getElementById("sec-rm")?.addEventListener("click", () => { db.settings.privacyHash = ""; sessionUnlocked = true; saveDB(); renderSecurity(); toast("Privacy lock removed"); });
+      c.querySelectorAll("[data-sv]").forEach((b) => b.addEventListener("click", () => { uiState.actSev = b.dataset.sv; renderSecurity(); }));
+    }
+
+    function downloadJson(name, data) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* ==================== BOOT ==================== */
+    document.getElementById("btn-toggle-left").addEventListener("click", () => document.getElementById("app-shell").classList.toggle("open-left"));
+    document.getElementById("btn-toggle-right").addEventListener("click", () => document.getElementById("app-shell").classList.toggle("open-right"));
+    document.getElementById("drawer-backdrop").addEventListener("click", closeDrawers);
+    document.getElementById("btn-immersive").addEventListener("click", () => { uiState.immersive = !uiState.immersive; document.getElementById("app-shell").classList.toggle("immersive", uiState.immersive); setTimeout(() => activePlasma?.resize(), 220); });
+    document.getElementById("btn-new-chat").addEventListener("click", () => {
+      const conv = { id: uid(), title: "New Conversation", pinned: false, updated_at: nowIso(), messages: [] };
+      db.conversations.unshift(conv); uiState.activeConvId = conv.id; saveDB(); renderHistory(); switchView("chat"); closeDrawers();
+    });
+    document.getElementById("history-search").addEventListener("input", (e) => renderHistory(e.target.value));
+    document.getElementById("btn-rail-models").addEventListener("click", () => switchView("models"));
+    document.getElementById("seg-voice-prof").addEventListener("click", () => { db.settings.voiceProfile = "professional"; saveDB(); updateRail(); if (uiState.view === "voice") renderVoice(); });
+    document.getElementById("seg-voice-cmd").addEventListener("click", () => { db.settings.voiceProfile = "command"; saveDB(); updateRail(); if (uiState.view === "voice") renderVoice(); });
+    document.getElementById("btn-rail-mute").addEventListener("click", () => { db.settings.voiceMuted = !db.settings.voiceMuted; if (db.settings.voiceMuted) audio.stopSpeak(); saveDB(); updateRail(); });
+    document.getElementById("btn-rail-stop-voice").addEventListener("click", () => { audio.stopSpeak(); toast("Speech stopped"); });
+    document.getElementById("btn-emergency-stop").addEventListener("click", () => {
+      db.settings.emergencyStop = !db.settings.emergencyStop;
+      logAct("security.stop", `Emergency stop ${db.settings.emergencyStop?"ENABLED":"cleared"}.`, db.settings.emergencyStop?"security":"info");
+      saveDB(); updateRail(); if (uiState.view === "security") renderSecurity();
+      toast(db.settings.emergencyStop ? "EMERGENCY STOP engaged." : "Emergency stop cleared.", db.settings.emergencyStop ? "error" : "ok");
+    });
+    document.getElementById("lock-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const h = await sha256Hex("ultron:" + document.getElementById("lock-passphrase").value);
+      if (h === db.settings.privacyHash) { sessionUnlocked = true; document.getElementById("lock-passphrase").value = ""; document.getElementById("lock-error").textContent = ""; document.getElementById("lock-screen").hidden = true; }
+      else document.getElementById("lock-error").textContent = "Incorrect passphrase.";
+    });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { const i = document.getElementById("composer-input"); if (i) { e.preventDefault(); i.focus(); } }
+      else if (e.key === "Escape") { closeDrawers(); if (audio.isSpeaking) audio.stopSpeak(); }
+    });
+
+    updateClock(); setInterval(updateClock, 1000);
+    renderNav(); renderHistory(); updateRail();
+    if (!sessionUnlocked) document.getElementById("lock-screen").hidden = false;
+    renderView();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.firebaserc
+firebase-applet-config.json
+config/.session_secret
+database/*.db*
+documents/*
+!documents/.gitkeep
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.log
+.DS_Store

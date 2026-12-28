@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ULTRON — Personal AI Assistant</title>
+  <meta
+    name="description"
+    content="PROJECT ULTRON — Private personal AI assistant designed for Aditya Rajendra Bhakari, featuring an organic molten plasma interface, two-voice audio sync, multi-AI orchestration, and structured memory."
+  />
+  <meta name="theme-color" content="#040406" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css?v=1.0.1" />
+  <link rel="stylesheet" href="/css/layout.css?v=1.0.1" />
+  <link rel="stylesheet" href="/css/components.css?v=1.0.1" />
+</head>
+<body class="low-perf">
+  <div id="app-shell" class="app-shell">
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+
+    <!-- LEFT PANEL: Navigation & Conversation History -->
+    <aside class="sidebar-left" aria-label="Primary navigation">
+      <div class="brand-mark">
+        <div class="brand-title">
+          <span class="brand-ember" aria-hidden="true"></span>
+          <div>
+            <div class="brand-wordmark">ULTRON</div>
+            <div class="brand-sub">PERSONAL AI SYSTEM</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-new-chat" class="btn btn-primary" type="button">
+        <span>+ New Conversation</span>
+      </button>
+
+      <div class="nav-section-label">Workspace</div>
+      <nav id="primary-nav" class="nav-list"></nav>
+
+      <div class="chat-history-block">
+        <div class="nav-section-label">Conversations</div>
+        <input
+          id="history-search"
+          class="input"
+          type="search"
+          placeholder="Search chats..."
+          aria-label="Search conversations"
+          style="padding: 6px 9px; font-size: 12px;"
+        />
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Active View & Hero Plasma Entity -->
+    <main class="main-stage">
+      <header class="stage-topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-left" class="icon-btn mobile-toggle" type="button" title="Menu" aria-label="Toggle menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span id="stage-heading" class="stage-heading">Home</span>
+          <span id="topbar-route-badge" class="badge badge-warn">
+            <span class="status-dot"></span>Offline Core
+          </span>
+        </div>
+        <div class="topbar-right">
+          <span id="topbar-clock" class="topbar-clock"></span>
+          <button id="btn-immersive" class="icon-btn" type="button" title="Toggle full-screen immersive mode" aria-label="Toggle immersive mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+          <button id="btn-toggle-right" class="icon-btn mobile-toggle" type="button" title="System panel" aria-label="Toggle system panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="view-container" class="view-container" aria-live="polite"></section>
+    </main>
+
+    <!-- RIGHT PANEL: Model, Voice, Telemetry & Emergency Stop -->
+    <aside class="sidebar-right" aria-label="System telemetry and controls">
+      <div class="rail-card">
+        <div class="rail-card-title">
+          <span>Active AI Brain</span>
+          <span id="rail-conn-badge" class="badge badge-warn">Local</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Provider</span>
+          <span id="rail-provider" class="kv-val">local_core</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Model</span>
+          <span id="rail-model" class="kv-val">ultron-local-core-v1</span>
+        </div>
+        <button id="btn-rail-models" class="btn btn-ghost btn-sm" type="button">Manage Models</button>
+      </div>
+
+      <div class="rail-card">
+        <div class="rail-card-title">
+          <span>Voice Profile</span>
+          <span id="rail-voice-mode" class="badge">Ready</span>
+        </div>
+        <div class="segmented" role="group" aria-label="Select voice personality">
+          <button id="seg-voice-prof" class="seg-btn active" type="button">Professional</button>
+          <button id="seg-voice-cmd" class="seg-btn" type="button">Command</button>
+        </div>
+        <div class="audio-meters" aria-label="Audio frequency bands">
+          <div class="meter-row">
+            <span>AMP</span>
+            <div class="meter-track"><div id="meter-amp" class="meter-fill"></div></div>
+            <span id="meter-amp-val">0%</span>
+          </div>
+          <div class="meter-row">
+            <span>LOW</span>
+            <div class="meter-track"><div id="meter-bass" class="meter-fill"></div></div>
+            <span id="meter-bass-val">0%</span>
+          </div>
+          <div class="meter-row">
+            <span>MID</span>
+            <div class="meter-track"><div id="meter-mid" class="meter-fill"></div></div>
+            <span id="meter-mid-val">0%</span>
+          </div>
+          <div class="meter-row">
+            <span>HIGH</span>
+            <div class="meter-track"><div id="meter-treble" class="meter-fill"></div></div>
+            <span id="meter-treble-val">0%</span>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button id="btn-rail-mute" class="btn btn-ghost btn-sm" type="button" style="flex:1;">Mute</button>
+          <button id="btn-rail-stop-voice" class="btn btn-ghost btn-sm" type="button" style="flex:1;">Stop Speech</button>
+        </div>
+      </div>
+
+      <div class="rail-card">
+        <div class="rail-card-title">
+          <span>System Status</span>
+          <span id="rail-perf-badge" class="badge badge-ok">Low-Perf</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Activity</span>
+          <span id="rail-activity" class="kv-val">IDLE</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Backend RAM</span>
+          <span id="rail-ram" class="kv-val">—</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Database</span>
+          <span id="rail-db" class="kv-val">—</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Open Tasks</span>
+          <span id="rail-tasks" class="kv-val">—</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Memories</span>
+          <span id="rail-memories" class="kv-val">—</span>
+        </div>
+        <div style="border-top:1px solid var(--border-subtle);padding-top:6px;margin-top:2px;">
+          <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">Current Task</div>
+          <div id="rail-current-task" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;line-height:1.35;">—</div>
+        </div>
+      </div>
+
+      <div class="rail-card">
+        <div class="rail-card-title">
+          <span>Safety Control</span>
+          <span id="rail-stop-badge" class="badge badge-ok">Armed Safe</span>
+        </div>
+        <button id="btn-emergency-stop" class="btn btn-danger" type="button">
+          Emergency Stop Tools
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Optional Lock Overlay (only visible when passphrase is set & session locked) -->
+  <div id="lock-screen" class="lock-screen" hidden>
+    <div class="lock-card">
+      <div class="brand-wordmark" style="letter-spacing:0.28em;padding-left:0.28em;">ULTRON</div>
+      <p style="font-size:12.5px;color:var(--text-secondary);">Owner authentication required. Enter your passphrase to unlock Aditya's workspace.</p>
+      <form id="lock-form" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="lock-passphrase" class="input" type="password" placeholder="Owner passphrase" autocomplete="current-password" required />
+        <button class="btn btn-primary" type="submit">Unlock ULTRON</button>
+      </form>
+      <div id="lock-error" style="font-size:12px;color:var(--status-danger);min-height:16px;"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js?v=1.0.1"></script>
+</body>
+</html>

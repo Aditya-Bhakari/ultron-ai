@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "Memory": {
+      "title": "Memory",
+      "description": "Owner personal memory entry (profile, long-term, or knowledge layer). Never stores API keys or passwords.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "layer": { "type": "string", "description": "Memory layer", "pattern": "^(profile|long_term|knowledge)$" },
+        "category": { "type": "string", "description": "Category label", "maxLength": 60 },
+        "memoryKey": { "type": "string", "description": "Optional deduplication/conflict key", "maxLength": 60 },
+        "title": { "type": "string", "description": "Short title", "maxLength": 120 },
+        "content": { "type": "string", "description": "Memory body text", "maxLength": 4000 },
+        "tags": { "type": "array", "description": "Up to 15 lowercase tags" },
+        "confidence": { "type": "string", "pattern": "^(confirmed|inferred|needs_verification)$" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "description": "Firestore server timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore server timestamp" }
+      },
+      "required": ["ownerId", "layer", "category", "memoryKey", "title", "content", "tags", "confidence", "pinned", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Tracked owner project metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "maxLength": 60 },
+        "progress": { "type": "integer" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "techStack": { "type": "array" },
+        "inspectionNote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerId", "slug", "name", "category", "status", "progress", "description", "techStack", "inspectionNote", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Personal task or dashboard reminder.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 50 },
+        "priority": { "type": "string", "pattern": "^(low|normal|high)$" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerId", "title", "notes", "category", "priority", "dueDate", "completed", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Owner chat thread header.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "pinned": { "type": "boolean" },
+        "language": { "type": "string", "pattern": "^(en|hi|mr|de|kn)$" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerId", "title", "pinned", "language", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message inside an owner conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "pattern": "^(user|assistant)$" },
+        "content": { "type": "string", "maxLength": 12000 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "model": { "type": "string", "maxLength": 80 },
+        "isOffline": { "type": "boolean" },
+        "memCount": { "type": "integer" },
+        "docCount": { "type": "integer" },
+        "latencyMs": { "type": "integer" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "conversationId", "role", "content", "provider", "model", "isOffline", "memCount", "docCount", "latencyMs", "createdAt"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "Uploaded plain-text/source-code document content for retrieval.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "sizeBytes": { "type": "integer" },
+        "content": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "name", "sizeBytes", "content", "createdAt"]
+    },
+    "Preference": {
+      "title": "Preference",
+      "description": "Per-owner UI, voice, and performance settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "lowPerf": { "type": "boolean" },
+        "staticMode": { "type": "boolean" },
+        "intensity": { "type": "number" },
+        "teachingMode": { "type": "boolean" },
+        "autoSpeak": { "type": "boolean" },
+        "language": { "type": "string", "pattern": "^(en|hi|mr|de|kn)$" },
+        "voiceProfile": { "type": "string", "pattern": "^(professional|command)$" },
+        "voiceRate": { "type": "number" },
+        "voiceVolume": { "type": "number" },
+        "voiceMuted": { "type": "boolean" },
+        "voiceName": { "type": "string", "maxLength": 120 },
+        "geminiModel": { "type": "string", "pattern": "^(gemini-2[.]5-flash|gemini-2[.]0-flash|gemini-2[.]5-pro)$", "maxLength": 80 },
+        "emergencyStop": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerId", "lowPerf", "staticMode", "intensity", "teachingMode", "autoSpeak", "language", "voiceProfile", "voiceRate", "voiceVolume", "voiceMuted", "voiceName", "geminiModel", "emergencyStop", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable owner security and activity log entries.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "maxLength": 64 },
+        "severity": { "type": "string", "pattern": "^(info|warn|error|security)$" },
+        "message": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "eventType", "severity", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/memories/{memoryId}": { "schema": "Memory", "description": "Private per-owner memory records" },
+    "/projects/{projectId}": { "schema": "Project", "description": "Private per-owner project entries" },
+    "/tasks/{taskId}": { "schema": "Task", "description": "Private per-owner tasks & reminders" },
+    "/conversations/{conversationId}": { "schema": "Conversation", "description": "Private per-owner chat threads" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Private per-owner chat messages linked to parent conversation" },
+    "/documents/{docId}": { "schema": "Document", "description": "Private per-owner uploaded text/code docs" },
+    "/preferences/{userId}": { "schema": "Preference", "description": "Private per-owner settings doc keyed by UID" },
+    "/activityLogs/{logId}": { "schema": "ActivityLog", "description": "Immutable private owner audit trail" }
+  }
+}
