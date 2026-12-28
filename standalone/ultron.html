@@ -417,7 +417,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <span id="stage-heading" class="stage-heading">Home</span>
-          <span id="topbar-route-badge" class="badge badge-warn"><span class="status-dot"></span>Offline Core</span>
+          <span id="topbar-route-badge" class="badge badge-warn"><span class="status-dot"></span>No API Key</span>
         </div>
         <div class="topbar-right">
           <span id="topbar-clock" class="topbar-clock"></span>
@@ -434,9 +434,9 @@
 
     <aside class="sidebar-right" aria-label="Telemetry and controls">
       <div class="rail-card">
-        <div class="rail-card-title"><span>Active AI Brain</span><span id="rail-conn-badge" class="badge badge-warn">Local</span></div>
-        <div class="kv-row"><span class="kv-label">Mode</span><span id="rail-provider" class="kv-val">offline_core</span></div>
-        <div class="kv-row"><span class="kv-label">Model</span><span id="rail-model" class="kv-val">ultron-browser-v1</span></div>
+        <div class="rail-card-title"><span>Active AI Brain</span><span id="rail-conn-badge" class="badge badge-warn">No Key</span></div>
+        <div class="kv-row"><span class="kv-label">Mode</span><span id="rail-provider" class="kv-val">none</span></div>
+        <div class="kv-row"><span class="kv-label">Model</span><span id="rail-model" class="kv-val">Connect Key</span></div>
         <button id="btn-rail-models" class="btn btn-ghost btn-sm" type="button">Manage Models</button>
       </div>
       <div class="rail-card">
@@ -522,6 +522,7 @@
     const SECRET_PATTERNS = [
       /\bsk-[A-Za-z0-9_\-]{16,}\b/,
       /\bAIza[0-9A-Za-z_\-]{20,}\b/,
+      /\bAQ\.[A-Za-z0-9_\-]{20,}\b/,
       /\bsk-ant-[A-Za-z0-9_\-]{16,}\b/,
       /\bghp_[A-Za-z0-9]{20,}\b/,
       /\b(api[_-]?key|secret[_-]?key|access[_-]?token|password|passphrase)\s*[:=]\s*['"]?[^\s'"]{6,}/i
@@ -596,7 +597,7 @@
           geminiModel: "gemini-2.5-flash", emergencyStop: false, privacyHash: ""
         },
         memories: [
-          { id: uid(), layer: "profile", category: "Personal Information", memory_key: "owner_identity", title: "Owner Identity & Location", content: "Primary owner: Aditya Rajendra Bhakari. Location: Maharashtra, India (edit your exact city privately in Memory).", tags: ["identity","aditya","gadhinglaj","maharashtra"], confidence: "confirmed", pinned: true, updated_at: ts },
+          { id: uid(), layer: "profile", category: "Personal Information", memory_key: "owner_identity", title: "Owner Identity & Location", content: "Primary owner: Aditya Rajendra Bhakari. Location: Maharashtra, India (edit your exact city privately in Memory).", tags: ["identity","aditya","maharashtra"], confidence: "confirmed", pinned: true, updated_at: ts },
           { id: uid(), layer: "profile", category: "Education", memory_key: "current_degree", title: "Current Engineering Degree", content: "B.Tech in Computer Science and Engineering. First year student at an autonomous engineering college. Expected graduation: 2030.", tags: ["education","btech","cse","2030"], confidence: "confirmed", pinned: true, updated_at: ts },
           { id: uid(), layer: "profile", category: "Education", memory_key: "academic_background", title: "Academic History & Entrance Exams", content: "10th: Maharashtra SSC. 12th: Maharashtra HSC. (Add exact scores privately inside Memory.)", tags: ["ssc","hsc","mht-cet","jee"], confidence: "confirmed", pinned: false, updated_at: ts },
           { id: uid(), layer: "profile", category: "Languages", memory_key: "spoken_languages", title: "Language Proficiency", content: "Comfortable speaking, reading and writing: English, Marathi, Hindi. Can speak: Kannada. Beginner currently learning: German.", tags: ["english","marathi","hindi","kannada","german"], confidence: "confirmed", pinned: false, updated_at: ts },
@@ -622,9 +623,9 @@
           {
             id: cid, title: "ULTRON Initialization", pinned: true, updated_at: ts,
             messages: [{
-              id: uid(), role: "assistant", provider: "offline_core", model: "ultron-browser-v1", isOffline: true,
+              id: uid(), role: "assistant", provider: "system", model: "init", isOffline: false,
               latency: 1, memCount: 9, docCount: 0, created_at: ts,
-              content: "ULTRON online. Good day, Aditya.\n\nThis **Single-File Edition** runs directly in your browser with **zero Python, zero install, and zero server required** — tuned for your Micromax Canvas Lapbook L1160 (~2 GB RAM).\n\nAll your profile details, projects (**CosmoSpend**, **System Tracker**, **Automatic Barrier Gate**), tasks, uploaded text/code documents, and chat history persist safely in your browser's `localStorage`.\n\n**Honest mode note:** Replies currently use the built-in **Offline Core**. If you want live cloud AI replies, open **AI Models** and paste a temporary `GEMINI_API_KEY` (kept strictly in **RAM only**, wiped automatically when you close this tab).\n\nTry clicking any suggestion pill below or ask:\n- *\"Summarize my current projects\"*\n- *\"Help me improve CosmoSpend\"*\n- *\"Explain Python loops in teaching mode\"*\n- *\"नमस्कार ULTRON\"*"
+              content: "ULTRON online. Good day, Aditya.\n\nThis **Single-File Edition** runs directly in your browser with **zero install** — tuned for your Micromax Canvas Lapbook L1160 (~2 GB RAM). Your profile, projects (**CosmoSpend**, **System Tracker**, **Automatic Barrier Gate**), tasks, documents, and chat history persist in `localStorage`.\n\n**To turn on live AI replies:** Open **AI Models**, paste a Gemini API key (supports `AQ.` and `AIza` keys — strictly **RAM only**, wiped when you close this tab), and click **Enable & Test Key**."
             }]
           }
         ],
@@ -661,7 +662,7 @@
 
     const uiState = {
       view: "home", immersive: false, activeConvId: db.conversations[0]?.id || null,
-      memLayer: "all", memSearch: "", editingMemId: null,
+      memLayer: "all", memSearch: "", editingMemId: null, aiTesting: false, aiTestResult: null,
       editingProjId: null, docSearch: "",
       taskFilter: "open", editingTaskId: null,
       actSev: "all", plasmaState: PLASMA_STATES.IDLE,
@@ -1137,38 +1138,39 @@
       return out;
     }
 
-    function runOfflineCore(msg, mems, docs) {
-      const low = msg.toLowerCase();
-      const hdr = "> **Offline Core (`ultron-browser-v1`)** — Reading directly from your local browser storage. No cloud API key connected.\n\n";
-      if (/namaskar|नमस्कार|कसा आहेस|मराठी/.test(low)) return hdr + "नमस्कार आदित्य! मी **ULTRON** आहे — तुमचा वैयक्तिक AI सहाय्यक.\nतुमची प्रोफाइल, प्रकल्प (**CosmoSpend**, **System Tracker**, **Automatic Barrier Gate**), आणि टास्क्स ब्राउझरमध्ये जतन आहेत. संपूर्ण AI संभाषणासाठी **AI Models** मध्ये तात्पुरती `GEMINI_API_KEY` जोडा.";
-      if (/namaste|नमस्ते|कैसे हो|हिंदी/.test(low)) return hdr + "नमस्ते आदित्य! मैं **ULTRON** हूँ — आपका पर्सनल AI असिस्टेंट।\nअभी मैं **Offline Core** मोड में चल रहा हूँ। आपके प्रोजेक्ट्स, मेमोरी और टास्क्स ब्राउझर के लोकल डेटाबेस से पढ़े जा रहे हैं।";
-      if (/cosmospend|expense tracker/.test(low)) return hdr + "### CosmoSpend — Next Upgrades\nStack: **HTML, CSS, Vanilla JS, Canvas API, LocalStorage** (great for 2 GB RAM).\n\n1. Add a lightweight backend API + SQLite/PostgreSQL database while keeping CSV import/export.\n2. Build a one-time `LocalStorage → DB` migration script.\n3. Add owner sign-in before custom-domain deployment.";
-      if (/system tracker/.test(low)) return hdr + "### System Tracker — Inspection Required\nPer your accuracy rule, I will **not** invent or assume what **System Tracker** does until its real source files are inspected.\n\nUpload its `.html`/`.js`/`.css`/`.py` files inside **Documents** first.";
-      if (/barrier|arduino|ultrasonic|servo/.test(low)) return hdr + "### Automatic Barrier Gate — Hardware Notes\nComponents: **Arduino UNO**, **Ultrasonic sensor**, **Servo motor**.\n\n- Use a median of 3–5 distance readings to prevent noise.\n- Add hysteresis (open `< 15 cm`, close `> 25 cm` after 2s) to eliminate servo jitter.\n- Upload your `.ino` sketch inside **Documents** for code review.";
-      if (/project|portfolio|summarize|summary/.test(low)) {
-        return hdr + `### Active Projects (${db.projects.length} tracked)\n` + db.projects.map((p) => `- **${p.name}** (*${p.status}* · ${p.progress}%) — ${p.description} (\`${(p.tech_stack||[]).join(", ")}\`)`).join("\n");
+    async function geminiRequestWithFallback(apiKey, model, payload, signal) {
+      // Modern AQ.* Google keys must be sent via x-goog-api-key header (never ?key=).
+      const safeModel = model || "gemini-2.5-flash";
+      const endpoints = [
+        { host: "aistudio", url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent` },
+        { host: "vertex", url: `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(safeModel)}:generateContent` },
+      ];
+      let lastErr = "Gemini request failed";
+      for (const ep of endpoints) {
+        try {
+          const resp = await fetch(ep.url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            signal,
+            body: JSON.stringify(payload),
+          });
+          const text = await resp.text();
+          if (resp.ok) {
+            return { data: JSON.parse(text), model: safeModel, host: ep.host };
+          }
+          let msg = text.slice(0, 260);
+          try { msg = JSON.parse(text)?.error?.message || msg; } catch {}
+          lastErr = `HTTP ${resp.status} (${ep.host}): ${msg}`;
+          if (resp.status !== 401 && resp.status !== 403 && resp.status !== 404) break;
+        } catch (err) {
+          if (err.name === "AbortError") throw err;
+          lastErr = `${ep.host} network/CORS error: ${err.message}`;
+        }
       }
-      if (/learn next|roadmap|career|google|microsoft|amazon|internship/.test(low)) return hdr + "### Learning Roadmap (B.Tech CSE 1st Year, 2030)\n1. Strengthen **Python** (functions, dicts/lists, OOP, file I/O).\n2. Keep practising **C** fundamentals alongside college classes.\n3. Upgrade **CosmoSpend** with a real backend database.\n4. Practise 2–3 beginner DSA problems per week.\n5. Publish clean GitHub READMEs for your projects.\n6. Learn **OWASP Top 10** basics for Cybersecurity.";
-      if (/python|loop|explain|code|teach/.test(low)) {
-        return hdr + (db.settings.teachingMode
-          ? "### Teaching Mode — Python `for` Loop\n1. **Concept:** Repeats a block once per item in a sequence.\n2. **Practical code:**\n```python\ntopics = ['variables', 'loops', 'functions']\nfor i, topic in enumerate(topics, start=1):\n    print(f'{i}. Practice {topic}')\n```\n3. **Your exercise:** Sum only the even numbers in `[4, 7, 12, 9, 20]` and print the total.\n4. Paste your attempt (or connect an optional Gemini session key in **AI Models** for full interactive tutoring)."
-          : "Enable **Teaching Mode** in Settings or connect a Gemini session key in **AI Models** for custom code generation.");
-      }
-      if (/education|college|ssc|hsc|mht-cet|jee|degree/.test(low)) {
-        const edu = db.memories.filter((m) => m.category === "Education");
-        return hdr + "### Aditya's Education\n" + edu.map((m) => `- **${m.title}**: ${m.content}`).join("\n");
-      }
-      if (/language|german|kannada|speak/.test(low)) {
-        const lg = db.memories.find((m) => m.memory_key === "spoken_languages");
-        return hdr + "### Languages\n" + (lg ? lg.content : "English, Marathi, Hindi, Kannada, German (learning).");
-      }
-      if (/task|todo|unfinished|remind/.test(low)) {
-        const open = db.tasks.filter((t) => !t.completed);
-        return open.length ? hdr + `### Unfinished Tasks (${open.length})\n` + open.map((t) => `- **[${t.priority.toUpperCase()}]** ${t.title}`).join("\n") : hdr + "All tasks are completed!";
-      }
-      if (/search|internet|browse|latest news/.test(low)) return hdr + "### Web Search Unavailable Offline\nI have **not** browsed the internet. Live web research requires a backend search integration.";
-      if (/who am i|about me|profile|hardware|laptop|micromax/.test(low)) return hdr + "### Matching Owner Memory\n" + mems.slice(0, 5).map((m) => `- **${m.title}**: ${m.content}`).join("\n");
-      return hdr + `Received: *"${msg.slice(0, 140)}"*\n\nIn **Offline Core** mode I answer grounded queries about your **profile**, **education**, **languages**, **hardware**, **projects**, **tasks**, **documents** (${db.documents.length} stored), and starter **Python teaching**.\n\n**Retrieved context:**\n` + (mems.slice(0,3).map((m) => `- **${m.title}**: ${m.content.slice(0,130)}`).join("\n") || "- none") + (docs.length ? `\n\n**Matched docs:**\n` + docs.map((d) => `- \`${d.name}\`: ${(d.content||"").slice(0,180)}...`).join("\n") : "") + "\n\n*Want open-ended AI replies? Add a temporary Gemini session key inside **AI Models**.*";
+      throw new Error(lastErr);
     }
 
     async function callGemini(history, mems, docs, signal) {
@@ -1184,19 +1186,42 @@
       const contents = history.slice(-12).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
       const model = db.settings.geminiModel || "gemini-2.5-flash";
       const t0 = performance.now();
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(sessionGeminiKey)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal,
-        body: JSON.stringify({ system_instruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.5, maxOutputTokens: 1200 } })
-      });
-      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
-      const data = await resp.json();
-      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
-      const u = data.usageMetadata || {};
+      const res = await geminiRequestWithFallback(sessionGeminiKey, model, {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents,
+        generationConfig: { temperature: 0.6, maxOutputTokens: 1400 }
+      }, signal);
+      const text = (res.data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      const u = res.data.usageMetadata || {};
       return {
-        text: text || "(Empty Gemini response)", provider: "gemini", model, isOffline: false,
+        text: text || "(Empty Gemini response)", provider: "gemini", model: res.model, isOffline: false,
         latency: Math.round(performance.now() - t0),
         tokens: (u.promptTokenCount || 0) + (u.candidatesTokenCount || 0)
       };
+    }
+
+    async function testSingleFileKey(keyOverride) {
+      const key = (keyOverride ?? sessionGeminiKey).trim();
+      uiState.aiTesting = true;
+      uiState.aiTestResult = null;
+      if (uiState.view === "models") renderModels();
+      const model = db.settings.geminiModel || "gemini-2.5-flash";
+      const t0 = performance.now();
+      try {
+        if (!key) throw new Error("Paste a Gemini API key first.");
+        const res = await geminiRequestWithFallback(key, model, {
+          contents: [{ role: "user", parts: [{ text: "Reply strictly with: OK" }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8 }
+        });
+        uiState.aiTestResult = { ok: true, msg: `Connected via ${res.host === "vertex" ? "Vertex Express" : "AI Studio"} · ${res.model} · ${Math.round(performance.now() - t0)} ms` };
+        toast("Gemini key verified", "ok");
+      } catch (err) {
+        uiState.aiTestResult = { ok: false, msg: err.message };
+        toast("Key test failed", "error");
+      } finally {
+        uiState.aiTesting = false;
+        if (uiState.view === "models") renderModels();
+      }
     }
 
     async function sendChat(raw, speakAfter = false) {
@@ -1226,23 +1251,28 @@
             res = await callGemini(conv.messages, mems, docs, uiState.abortCtrl.signal);
           } catch (err) {
             if (err.name === "AbortError") throw err;
-            const fb = runOfflineCore(text, mems, docs);
-            res = { text: `> *Gemini error (${err.message}) — fell back to Offline Core.*\n\n` + fb, provider: "offline_core", model: "ultron-browser-v1", isOffline: true, latency: 2, tokens: 0 };
+            const corsHint = /network|cors|failed to fetch/i.test(err.message)
+              ? "\n\n*Tip:* Vertex Express keys (`AQ.`) sometimes block direct browser requests via CORS. Use a server proxy (`python-backend/.env` or Cloud Run Secret Manager) if needed."
+              : "";
+            res = { text: `**Gemini Error:** ${err.message}${corsHint}`, provider: "error", model: "connection_error", isOffline: true, latency: 0, tokens: 0 };
           }
         } else {
-          const t0 = performance.now();
-          res = { text: runOfflineCore(text, mems, docs), provider: "offline_core", model: "ultron-browser-v1", isOffline: true, latency: Math.max(1, Math.round(performance.now() - t0)), tokens: 0 };
+          res = {
+            text: "Live AI is not connected yet. Open **AI Models**, paste a Gemini API key (`AQ.` or `AIza`, kept strictly in **RAM only** for this tab), and click **Enable & Test Key**.",
+            provider: "not_connected", model: "no_key", isOffline: true, latency: 0, tokens: 0
+          };
         }
         const botMsg = { id: uid(), role: "assistant", content: res.text, provider: res.provider, model: res.model, isOffline: res.isOffline, latency: res.latency, memCount: mems.length, docCount: docs.length, created_at: nowIso() };
         conv.messages.push(botMsg); conv.updated_at = nowIso();
         db.usage.unshift({ id: uid(), ts: nowIso(), provider: res.provider, model: res.model, tokens: res.tokens, latency: res.latency });
         if (db.usage.length > 40) db.usage.length = 40;
-        logAct("chat.reply", `Replied via ${res.provider}/${res.model} (${res.latency} ms).`);
+        logAct("chat.reply", `Replied via ${res.provider}/${res.model} (${res.latency} ms).`, res.provider === "error" ? "warn" : "info");
         saveDB();
         uiState.isGenerating = false; uiState.abortCtrl = null;
         renderHistory(); updateRail();
         if (uiState.view === "chat") renderChat(true);
-        if (speakAfter || db.settings.autoSpeak || uiState.view === "voice") audio.speak(res.text);
+        if (res.provider === "error") setPlasma(PLASMA_STATES.ERROR, "Connection error");
+        else if (speakAfter || db.settings.autoSpeak || uiState.view === "voice") audio.speak(res.text);
         else setPlasma(PLASMA_STATES.IDLE, "Ready");
       } catch (err) {
         uiState.isGenerating = false; uiState.abortCtrl = null;
@@ -1264,11 +1294,11 @@
     }
     function updateRail() {
       const live = Boolean(sessionGeminiKey);
-      document.getElementById("rail-provider").textContent = live ? "gemini (RAM)" : "offline_core";
-      document.getElementById("rail-model").textContent = live ? db.settings.geminiModel : "ultron-browser-v1";
+      document.getElementById("rail-provider").textContent = live ? "gemini (RAM)" : "none";
+      document.getElementById("rail-model").textContent = live ? db.settings.geminiModel : "Connect Key";
       const cb = document.getElementById("rail-conn-badge"), tb = document.getElementById("topbar-route-badge");
-      cb.textContent = live ? "Live RAM" : "Offline Core"; cb.className = `badge ${live?"badge-ok":"badge-warn"}`;
-      tb.innerHTML = `<span class="status-dot"></span>${live?"Gemini (RAM)":"Offline Core"}`; tb.className = `badge ${live?"badge-ok":"badge-warn"}`;
+      cb.textContent = live ? "Live RAM" : "No Key"; cb.className = `badge ${live?"badge-ok":"badge-warn"}`;
+      tb.innerHTML = `<span class="status-dot"></span>${live?"Gemini (RAM)":"No API Key"}`; tb.className = `badge ${live?"badge-ok":"badge-warn"}`;
       document.getElementById("seg-voice-prof").classList.toggle("active", db.settings.voiceProfile === "professional");
       document.getElementById("seg-voice-cmd").classList.toggle("active", db.settings.voiceProfile === "command");
       document.getElementById("btn-rail-mute").textContent = db.settings.voiceMuted ? "Unmute" : "Mute";
@@ -1369,7 +1399,7 @@
         <div class="home-strip">
           <button class="mini-card" data-jump="projects" type="button"><div class="mini-card-label">Active Projects</div><div class="mini-card-val">${db.projects.length} tracked</div><div class="mini-card-sub">${esc(db.projects.map(p=>p.name).slice(0,3).join(" · "))}</div></button>
           <button class="mini-card" data-jump="tasks" type="button"><div class="mini-card-label">Today's Focus</div><div class="mini-card-val">${open.length} open task${open.length===1?"":"s"}</div><div class="mini-card-sub">${esc(open[0]?.title || "All tasks completed")}</div></button>
-          <button class="mini-card" data-jump="models" type="button"><div class="mini-card-label">AI Brain</div><div class="mini-card-val">${sessionGeminiKey?"Gemini (RAM)":"Offline Core"}</div><div class="mini-card-sub">${sessionGeminiKey?esc(db.settings.geminiModel):"Runs offline · optional Gemini key in AI Models"}</div></button>
+          <button class="mini-card" data-jump="models" type="button"><div class="mini-card-label">AI Brain</div><div class="mini-card-val">${sessionGeminiKey?"Gemini (RAM)":"No API Key"}</div><div class="mini-card-sub">${sessionGeminiKey?esc(db.settings.geminiModel):"Open AI Models to connect Gemini"}</div></button>
         </div>
         <div class="composer-dock">
           <div class="prompt-suggestions">
@@ -1409,7 +1439,12 @@
           ${msgs.length ? msgs.map((m, idx) => {
             const anch = (m.role === "user" && idx >= msgs.length - 2) ? 'id="latest-user-anchor"' : "";
             if (m.role === "user") return `<div ${anch} class="msg-bubble msg-user"><div class="msg-content">${esc(m.content)}</div><div class="msg-meta" style="border-top-color:rgba(255,255,255,0.08);justify-content:flex-end;"><button class="btn btn-ghost btn-sm" style="padding:1px 6px;font-size:10px;" data-cp="${esc(m.id)}" type="button">Copy</button><button class="btn btn-ghost btn-sm" style="padding:1px 6px;font-size:10px;" data-dm="${esc(m.id)}" type="button">Delete</button></div></div>`;
-            return `<div class="msg-bubble msg-assistant"><div class="msg-content">${renderMd(m.content)}</div><div class="msg-meta"><span class="badge ${m.isOffline?"badge-warn":"badge-ok"}">${m.isOffline?"Offline Core":esc(m.model)}</span><span>Mem: ${m.memCount||0}</span><span>${m.latency||1} ms</span><span style="margin-left:auto;display:inline-flex;gap:4px;"><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-sp="${esc(m.id)}" type="button">Speak</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-cp="${esc(m.id)}" type="button">Copy</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-dm="${esc(m.id)}" type="button">Delete</button></span></div></div>`;
+            const isNotConn = m.provider === "not_connected";
+            const isErr = m.provider === "error";
+            const badgeCls = isErr ? "badge-danger" : (isNotConn || m.isOffline) ? "badge-warn" : "badge-ok";
+            const badgeTxt = isErr ? "Connection Error" : isNotConn ? "No API Key" : m.provider === "system" ? "System" : m.isOffline ? "Offline" : esc(m.model);
+            const cta = (isNotConn || isErr) ? `<button class="btn btn-primary btn-sm" style="padding:2px 8px;font-size:10px;" data-open-models type="button">Connect API Key</button>` : "";
+            return `<div class="msg-bubble msg-assistant"><div class="msg-content">${renderMd(m.content)}</div><div class="msg-meta"><span class="badge ${badgeCls}">${badgeTxt}</span>${cta}<span>Mem: ${m.memCount||0}</span><span>${m.latency||0} ms</span><span style="margin-left:auto;display:inline-flex;gap:4px;"><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-sp="${esc(m.id)}" type="button">Speak</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-cp="${esc(m.id)}" type="button">Copy</button><button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px;" data-dm="${esc(m.id)}" type="button">Delete</button></span></div></div>`;
           }).join("") : `<div style="margin:auto;color:var(--text-muted);">Start speaking or type a message below.</div>`}
           ${uiState.isGenerating ? `<div class="msg-bubble msg-assistant" style="color:var(--text-secondary);">Processing...</div>` : ""}
         </div>
@@ -1426,6 +1461,7 @@
         const n = window.prompt("Rename conversation:", conv.title);
         if (n && n.trim()) { conv.title = n.trim(); saveDB(); renderHistory(); renderChat(); }
       });
+      c.querySelectorAll("[data-open-models]").forEach((b) => b.addEventListener("click", () => switchView("models")));
       c.querySelectorAll("[data-sp]").forEach((b) => b.addEventListener("click", () => { const m = msgs.find((x) => x.id === b.dataset.sp); if (m) audio.speak(m.content); }));
       c.querySelectorAll("[data-cp]").forEach((b) => b.addEventListener("click", () => { const m = msgs.find((x) => x.id === b.dataset.cp); if (m) navigator.clipboard?.writeText(m.content).then(() => toast("Copied", "ok")).catch(() => toast("Clipboard blocked", "error")); }));
       c.querySelectorAll("[data-dm]").forEach((b) => b.addEventListener("click", () => { conv.messages = conv.messages.filter((x) => x.id !== b.dataset.dm); saveDB(); renderChat(); }));
@@ -1476,23 +1512,29 @@
 
     function renderModels() {
       const c = document.getElementById("view-container");
+      const tr = uiState.aiTestResult;
+      const testBanner = tr
+        ? `<div class="notice-banner ${tr.ok ? "" : "danger"}" style="margin-top:8px;"><strong>${tr.ok ? "Connection Verified:" : "Test Failed:"}</strong> ${esc(tr.msg)}</div>`
+        : "";
       c.innerHTML = `<div class="page-body">
-        <div class="page-header"><div><h2>AI Models (Single-File Mode)</h2><p>Zero API keys are ever saved in <code>localStorage</code> or embedded in this file.</p></div></div>
+        <div class="page-header"><div><h2>AI Models (Single-File Mode)</h2><p>Connect Google Gemini (<code>AQ.</code> or <code>AIza</code> keys) for live online replies. Zero API keys are ever saved in <code>localStorage</code> or embedded in this file.</p></div></div>
         <div class="notice-banner"><strong>Security note:</strong> Because there is no backend server in single-file mode, any Gemini key entered below stays <strong>strictly in RAM</strong> for this browser tab only and clears automatically when you close/refresh the page.</div>
         <div class="card-grid">
           <div class="panel-card">
-            <div class="panel-card-head"><h3>Offline Core</h3><span class="badge badge-warn">Active Default</span></div>
-            <p style="font-size:12px;color:var(--text-secondary);">Free, instant, 100% offline deterministic engine reading your profile, projects, tasks &amp; docs.</p>
-          </div>
-          <div class="panel-card">
-            <div class="panel-card-head"><h3>Google Gemini (Session RAM)</h3><span class="badge ${sessionGeminiKey?"badge-ok":""}">${sessionGeminiKey?"Connected (RAM)":"Optional"}</span></div>
+            <div class="panel-card-head"><h3>Google Gemini (Session RAM)</h3><span class="badge ${sessionGeminiKey?"badge-ok":"badge-warn"}">${sessionGeminiKey?"Active (RAM)":"Not Connected"}</span></div>
             <div class="field"><label for="gem-model">Model</label><select id="gem-model" class="select">${["gemini-2.5-flash","gemini-2.0-flash","gemini-2.5-pro"].map((m)=>`<option value="${m}" ${db.settings.geminiModel===m?"selected":""}>${m}</option>`).join("")}</select></div>
-            <div class="field"><label for="gem-key">Temporary API Key (RAM only)</label><input id="gem-key" class="input" type="password" value="${esc(sessionGeminiKey)}" placeholder="Paste free-tier AI Studio key" /></div>
+            <div class="field"><label for="gem-key">Temporary API Key (RAM only)</label><input id="gem-key" class="input" type="password" value="${esc(sessionGeminiKey)}" placeholder="Paste AQ... or AIza... key" autocomplete="off" /></div>
             <div class="row-actions">
-              <button id="gem-apply" class="btn btn-primary btn-sm" type="button">Enable for Tab</button>
+              <button id="gem-apply" class="btn btn-primary btn-sm" type="button" ${uiState.aiTesting?"disabled":""}>${uiState.aiTesting?"Testing...":"Enable &amp; Test Key"}</button>
+              <button id="gem-test" class="btn btn-sm" type="button" ${uiState.aiTesting||!sessionGeminiKey?"disabled":""}>Test Connection</button>
               <button id="gem-clear" class="btn btn-ghost btn-sm" type="button">Clear Key</button>
             </div>
-            <p style="font-size:11px;color:var(--text-muted);">OpenAI &amp; Claude require a backend server proxy due to browser CORS &amp; key security — use <code>ultron-v1.0.zip</code> for multi-provider backend routing.</p>
+            ${testBanner}
+            <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Sends keys via the <code>x-goog-api-key</code> header (auto-checks AI Studio, then Vertex Express on 401/403/404).</p>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-head"><h3>Backend Proxy Option</h3><span class="badge">Optional</span></div>
+            <p style="font-size:12px;color:var(--text-secondary);">OpenAI, Claude, and CORS-restricted Vertex keys work best through a backend server proxy. Use the included Python FastAPI edition (<code>ultron-v1.0.zip</code>) with <code>.env</code> or Cloud Run with Secret Manager.</p>
           </div>
         </div>
         <div class="panel-card">
@@ -1501,12 +1543,14 @@
         </div>
       </div>`;
       document.getElementById("gem-model").addEventListener("change", (e) => { db.settings.geminiModel = e.target.value; saveDB(); updateRail(); });
-      document.getElementById("gem-apply").addEventListener("click", () => {
+      document.getElementById("gem-apply").addEventListener("click", async () => {
         const k = document.getElementById("gem-key").value.trim();
-        if (!k) return toast("Paste a key first", "error");
-        sessionGeminiKey = k; updateRail(); renderModels(); toast("Gemini key held in RAM only for this tab", "ok");
+        if (!k) return toast("Paste a Gemini API key first", "error");
+        sessionGeminiKey = k; updateRail();
+        await testSingleFileKey(k);
       });
-      document.getElementById("gem-clear").addEventListener("click", () => { sessionGeminiKey = ""; updateRail(); renderModels(); toast("Key wiped from RAM"); });
+      document.getElementById("gem-test")?.addEventListener("click", () => testSingleFileKey(document.getElementById("gem-key").value.trim()));
+      document.getElementById("gem-clear").addEventListener("click", () => { sessionGeminiKey = ""; uiState.aiTestResult = null; updateRail(); renderModels(); toast("Key wiped from RAM"); });
     }
 
     function renderMemory() {

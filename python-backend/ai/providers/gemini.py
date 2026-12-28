@@ -24,26 +24,35 @@ class GeminiProvider(BaseProvider):
         return settings.gemini_default_model or self.available_models[0]
 
     def _call(self, payload: dict, model: str, timeout: int = 35) -> tuple[dict | None, str, int]:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={settings.gemini_api_key}"
-        )
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
+        endpoints = [
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            f"https://aiplatform.googleapis.com/v1beta1/publishers/google/models/{model}:generateContent",
+        ]
+        last_err = "Gemini call failed"
         started = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-                return body, "", int((time.perf_counter() - started) * 1000)
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="ignore")[:320]
-            return None, f"Gemini HTTP {exc.code}: {detail}", int((time.perf_counter() - started) * 1000)
-        except Exception as exc:
-            return None, f"Gemini connection error: {exc}", int((time.perf_counter() - started) * 1000)
+        for url in endpoints:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": settings.gemini_api_key,
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                    return body, "", int((time.perf_counter() - started) * 1000)
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="ignore")[:320]
+                last_err = f"Gemini HTTP {exc.code}: {detail}"
+                if exc.code not in (401, 403, 404):
+                    break
+            except Exception as exc:
+                last_err = f"Gemini connection error: {exc}"
+                break
+        return None, last_err, int((time.perf_counter() - started) * 1000)
 
     def test_connection(self, model: str | None = None) -> ProviderResult:
         target = model or self.default_model()
@@ -83,7 +92,7 @@ class GeminiProvider(BaseProvider):
             role = "model" if msg["role"] == "assistant" else "user"
             contents.append({"role": role, "parts": [{"text": msg["content"]}]})
         payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": contents,
             "generationConfig": {"temperature": temperature, "maxOutputTokens": 1400},
         }

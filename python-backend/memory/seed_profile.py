@@ -14,10 +14,10 @@ INITIAL_MEMORIES: list[dict] = [
         "memory_key": "owner_identity",
         "title": "Owner Identity & Location",
         "content": (
-            "Primary owner: Aditya Rajendra Bhakari. Location: YourCity, Kolhapur district, "
+            "Primary owner: Aditya Rajendra Bhakari. Location: "
             "Maharashtra, India."
         ),
-        "tags": ["identity", "owner", "aditya", "gadhinglaj", "kolhapur", "maharashtra", "india"],
+        "tags": ["identity", "owner", "aditya", "maharashtra", "india"],
         "confidence": "confirmed",
         "pinned": 1,
     },
